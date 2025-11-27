@@ -1,0 +1,89 @@
+body{
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    display: flex;
+    height: 100vh;
+}
+
+.left{
+    width: 215px;
+    padding: 15px;
+    border-right: 1px solid grey;
+}
+
+
+.group label{
+    display: block;
+    margin-bottom: 5px;
+}
+
+.middle{
+    flex: 1;
+    padding: 15px;
+    border-right: 1px solid grey;
+
+}
+
+.search{
+    border: 1px solid grey;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.search input{
+    margin-left: 8px;
+    border: none;
+    outline: none;
+    flex: 1;
+}
+
+.mapbox{
+    border: 1px solid grey;
+    height: calc(100%px - 50%px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.mapPlaceholder{
+    border: 1px solid grey;
+    width: 90%;
+    height: 90%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: grey;
+}
+
+.right{
+    width: 215px;
+    padding: 15px;
+}
+
+.colours{
+    height: 25px;
+    border: 1px solid grey;
+    background: linear-gradient(green, yellow, red);
+}
+
+.labels{
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+}
+
+.trafficChart{
+    border: 1px solid grey;
+    height: 130px;
+    background: white;
+    margin-bottom: 12px;
+}
+
+.buttonroute{
+    width: 100%;
+    padding: 10px;
+    cursor: pointer;
+
+}

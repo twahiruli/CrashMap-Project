@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+ <!--start of the website-->
+<html>
+     
+<head>  <!--information about the page-->
+    <meta charset="UTF-8"> 
+    <title> Route Finder</title>
+
+
+    <link rel="stylesheet" href="style.css"> 
+   
+</head>
+
+<body>
+
+    <aside class ="left">
+
+        <h2 class ="SectionTitle">Filters</h2>
+
+        <div class ="group">
+            <h3>Accessibility</h3>
+                <label><input type="checkbox" class = "acc"> Step free only</label>
+                <label><input type="checkbox" class = "acc"> Wheelchair Ramp</label>
+                <label><input type="checkbox" class = "acc"> Elevators / Lifts</label>
+                <label><input type="checkbox" class = "acc"> Audio Signals </label>
+        </div>
+
+        <div class = "group">
+            <h3> Barriers to avoid</h3>
+             <label><input type ="checkbox" class= "barrier"> Step Slopes</label>
+              <label><input type ="checkbox" class= "barrier"> Narrow Pavements</label>
+               <label><input type ="checkbox" class= "barrier"> Roadworks</label>
+
+               </div>
+
+               <div class="group">
+                <h3>Transport Modes</h3>
+                <label><input type="radio" name="transport" class="mode"> value="Walking"> walking </label>
+                    <label><input type="checkbox" class="mode"> Bus</label>
+                        <label><input type="checkbox" class="mode"> Train</label>
+
+               </div>
+    </aside>
+
+    <main class = "middle">
+
+        <div class="Search">
+            <span>Search>:</span>
+                <input type = "text" placeholder="Search a place" class="searchInput">
+        </div>
+
+        <div class = "mapbox">
+            <div class = "mapPlaceholder"> Map Area</div>
+
+            
+        </div>
+
+    </main>
+
+    <aside class="right">
+        <h2>Foot Traffic</h2>
+
+            <div class="scale">
+                <div class="colours"></div>
+                <div class="labels">
+                <span>Low</span>
+                <span>Medium</span>
+                <span>High</span>
+
+            </div>
+            </div>
+
+            <p>Current Foot Traffic</p>
+            <div class="trafficChart"></div>
+
+            <div class="information">
+                <p class="time">Time: 10:00</p>
+                 <p class="mode">Transport: Walking </p>
+
+            </div>
+
+            <h3>Route Details</h3>
+
+            <div class="details">
+                <p>Time: 20 minutes</p>
+                  <p> Foot Traffic: Medium</p>
+                    <p>Accessibility:7/10</p>
+
+                    </div>
+                     
+                <button class="buttonroute"> start route</button>
+                 
+                </aside>
+
+            <script src="script.js"></script>
+            </body>
+            </html>
+
+            
