@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Map Design</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+
+    .leaflet-popup-content {
+      font-size: 1.2em;
+    }
+
+    .leaflet-marker-icon {
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s ease;
+    }
+    
+    .leaflet-marker-icon:hover {
+      transform: scale(1.3);
+    }
+
+  </style>
+</head>
+<body>
+  
+  <select name="borough" id="count">
+    <option value="BarkingandDagenham">Barking and Dagenham</option>
+    <option value="Barnet">Barnet</option>
+    <option value="Bexley">Bexley</option>
+    <option value="Brent">Brent</option>
+    <option value="Bromley">Bromley</option>
+    <option value="Camden">Camden</option>
+    <option value="City of London">City of London</option>
+    <option value="City of Westminster">City of Westminster</option>
+    <option value="Croydon">Croydon</option>
+    <option value="Enfield">Enfield</option>
+    <option value="Greenwich">Greenwich</option>
+    <option value="Hackney">Hackney</option>
+    <option value="Hammersmith and Fulham">Hammersmith and Fulham</option>
+    <option value="Haringey">Haringey</option>
+    <option value="Havering">Havering</option>
+    <option value="Hillingdon">Hillingdon</option>
+    <option value="Hounslow">Hounslow</option>
+    <option value="Islington">Islington</option>
+    <option value="Kingston Upon Thames">Kingston Upon Thames</option>
+    <option value="Lambeth">Lambeth</option>
+    <option value="Lewisham">Lewisham</option>
+    <option value="Merton">Merton</option>
+    <option value="Newham">Newham</option>
+    <option value="Redbridge">Redbridge</option>
+    <option value="Richmond Upon Thames">Richmond Upon Thames</option>
+    <option value="Southwark">Southwark</option>
+    <option value="Sutton">Sutton</option>
+    <option value="Waltham Forest">Waltham Forest</option>
+    <option value="Wandsworth">Wandsworth</option>
+  </select>
+
+  <script> 
+    //Get selected borough and store its value
+    function findSelection(){
+    var e = document.getElementById("count");
+    var value = e.value;
+    var text = e.options[e.selectedIndex].text;
+    console.log(value)
+
+    // fetch selected boroughs corressponinding geojson file
+    fetch(value+'.geojson')
+    .then(res => res.json())
+    .then(data => {
+      if (currentLayer) {
+        map.removeLayer(currentLayer);
+      }
+      currentLayer = L.geoJSON(data, {
+        style: {
+          color: 'red',
+          weight: 3,
+          fillOpacity: 0
+        }
+      }).addTo(map);
+
+      map.fitBounds(currentLayer.getBounds());
+    })
+    .catch(err => console.error('GeoJSON load error:', err));
+}
+  </script>
+  
+  <button type="button" onclick="findSelection()">
+    Get Selection
+  </button>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    let currentLayer = null;
+    // Initialize the map
+    var map = L.map('map').setView([51.505, -0.09], 13); // Set default view to London
+
+    // Set up the tile layer (Map style)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // London Marker
+    //var marker1 = L.marker([51.505, -0.09]).addTo(map);
+    //marker1.bindPopup('<b>London</b><br>Capital city of England.');
+  </script>
+
+</body>
+</html>
