@@ -1,87 +1,34 @@
-<!DOCTYPE html>
+<!DOCTYPE html> 
 <html lang="en">
-
-<head>
+  <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Route Page</title>
 
-    <!-- Leaflet CSS -->
-     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
 
-    <!-- External CSS -->
-     <link rel="stylesheet" href="style.css"/>
+    <!-- Make sure you put this AFTER Leaflet's CSS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
 
-     <!-- Leaflet JS -->
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-</head>
-<body>
-    <header>
-        <h1>Rout Page</h1>
-        <div class="legend">Finding the cheapest routes in London</div>
-    </header>
-    <div class="container">
-        <aside class="sidebar">
-            <h2>Rout Finder</h2>
+  </head>
+  <body>
+    <h1>Welcome to the Route Page</h1>
+    <p>This is where route information will be displayed.</p>
 
-            <div class="input-group">
-                <label for="start">Start Location</label>
-                <select id="start"></select>
-            </div>
+     <div id="map"></div>
+  </body>
+  <script>
+    var map = L.map('map');
+    map.setView([51.505, -0.09], 13);
 
-            <div class="input-group">
-                <lable for="end">Destination</lable>
-                <select id="end"></select>
-            </div>
-
-            <button id="findroute">Find Cheapest routes</button>
-
-            <div id="routelist" class="rote-list"></div>
-
-        </aside>
-
-        <main class="map-area">
-            <div id="map"></div>
-        </main>
-    </div>
-    <!-- Inline JS (kept here because you only requested HTML + CSS separately) -->
-    <script>
-        // London Borough Graph Data
-        const boroughGraph = {
-            "Camden": { "Islington": 5, "Westminster": 7, "Hackney": 6 },
-            "Islington": { "Camden": 5, "Hackney": 4, "Tower Hamlets": 8 },
-            "Westminster": { "Camden": 7, "Kensington and Chelsea": 6, "Lambeth": 9 },
-            "Hackney": { "Camden": 6, "Islington": 4, "Tower Hamlets": 5 },
-            "Tower Hamlets": { "Islington": 8, "Hackney": 5, "Newham": 7 },
-            "Kensington and Chelsea": { "Westminster": 6, "Hammersmith and Fulham": 5 },
-            "Lambeth": { "Westminster": 9, "Southwark": 4 },
-            "Newham": { "Tower Hamlets": 7, "Greenwich": 6 },
-            "Hammersmith and Fulham": { "Kensington and Chelsea": 5, "Wandsworth": 8 },
-            "Southwark": { "Lambeth": 4, "Lewisham": 7 },
-            "Greenwich": { "Newham": 6, "Lewisham": 5 },
-            "Wandsworth": { "Hammersmith and Fulham": 8, "Richmond upon Thames": 9 },
-            "Lewisham": { "Southwark": 7, "Greenwich": 5 },
-            "Richmond upon Thames": { "Wandsworth": 9 }
-        };
-        const graph ={
-            "A": { "B": 1, "C": 4 },
-            "B": { "A": 1, "C": 2, "D": 5 },
-            "C": { "A": 4, "B": 2, "D": 1 },
-            "D": { "B": 5, "C": 1 }
-        };
-        let mao;
-        function initMap(){
-            map = L.map('map') .setView([51.5074, -0.1278], 11); // Centered on London
-
-            L.titleLayer('https://{s}.title.openstreetmap.org/{z}/{x}/{y}.png',{
-                attribution: '© openStreetMap contributors',
-                maxZoom: 19,
-            }).addTo(map);
-        }
-
-    </script>
-</body>
-
-
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+  </script>
 </html>
 
