@@ -10,10 +10,10 @@ export default function Header() {
       }}
     >
       <h1 style={{ margin: 0, fontSize: "1.4rem" }}>
-        Explore Your City Smarter
+        CrashMap
       </h1>
       <span style={{ fontSize: "0.9rem", color: "#666" }}>
-        CrashMap
+        Explore your City Smarter
       </span>
     </header>
   );
