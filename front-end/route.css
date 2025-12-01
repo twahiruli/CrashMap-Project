@@ -38,7 +38,7 @@ body {
     opacity: 0.8;
 }
 
-.search-panel {
+.route-search {
     padding: 20px;
     border-bottom: 1px solid #eee;
 }
@@ -187,19 +187,19 @@ button:hover {
     color: #333;
 }
 
-.legend {
+.Key {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.legend-item {
+.Key-item {
     display: flex;
     align-items: center;
     font-size: 14px;
 }
 
-.legend-color {
+.Key-color {
     width: 16px;
     height: 16px;
     border-radius: 50%;
