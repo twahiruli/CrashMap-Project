@@ -1,16 +1,14 @@
-import { BrowserRouter } from "react-router-dom";
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import React from "react";
 import ReactDOM from "react-dom/client";
-import App from './App.jsx'
+import { BrowserRouter } from "react-router-dom";
+import App from "./App.jsx";
+import "leaflet/dist/leaflet.css";   // keep this here for the map
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>,
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>
 );
+
