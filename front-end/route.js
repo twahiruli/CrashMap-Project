@@ -55,4 +55,16 @@ const transportNetwork = {
         'hackney': { cost: 2, distance: 2, time: 8 }
     }
 };
+// Global variables
+let map;
+let startMarker, destinationMarker;
+let routeLines = [];
+let routeMarkers = [];
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Crash Map is loading...');
+    initializeMap();
+    setupEventListeners();
+}); 
 
