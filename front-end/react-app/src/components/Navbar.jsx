@@ -5,6 +5,7 @@ export default function Navbar() {
     <nav style={{ display: "flex", gap: "20px", padding: "10px" }}>
       <Link to="/">Home</Link>
       <Link to="/map">Tourist Map</Link>
+      <Link to="/">Accessibility</Link>
     </nav>
   );
 }

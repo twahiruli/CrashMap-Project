@@ -1,23 +1,17 @@
-import { useState } from 'react'
 import { Routes, Route } from "react-router-dom";
-import Header from "./components/Header";
-import Navbar from "./components/Navbar";
-import Home from "./components/Home";
-import TouristMap from "./components/TouristMap";
-
+import Home from "./components/Home.jsx";
+import TouristMap from "./components/TouristMap.jsx";
+import Login from "./components/Login.jsx";
+import Register from "./components/Register.jsx";
 
 function App() {
-  const [count, setCount] = useState(0)
   return (
-    <>
-      <Header />
-      <Navbar />
-
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/map" element={<TouristMap />} />
-      </Routes>
-    </>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/map" element={<TouristMap />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+    </Routes>
   );
 }
 
