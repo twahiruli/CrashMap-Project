@@ -24,6 +24,10 @@
                       <option value="camden" selected>Camden</option>
                       <option value="cityoflondon">City of London</option>
                       <option value="towerhamlets">Tower Hamlets</option>
+                     <option value="lambeth">Lambeth</option>
+                     <option value="islington">Islington</option>
+                     <option value="hackney">Hackney</option>
+                    
                   </select>
               </div>
               
@@ -35,6 +39,9 @@
                       <option value="camden">Camden</option>
                       <option value="cityoflondon">City of London</option>
                       <option value="towerhamlets">Tower Hamlets</option>
+                        <option value="lambeth">Lambeth</option>
+                        <option value="islington">Islington</option>
+                        <option value="hackney">Hackney</option>
                   </select>
               </div>
               
@@ -81,7 +88,21 @@
               </div>
           </div>
           
-        
+          <div class="routedetails" id="routedetails">    <!--  overlay box showing selected route details-->
+              <h3 id="selectroutename">Selected Route</h3>     <!-- js updates this based on selected route-->
+              <div class="detailrow">  <!-- first detail row showing total journey cost, js calculates and updates-->
+                  <span class="detaillabel">Cost:</span>
+                  <span class="detailvalue" id="selectcost">£0</span>
+              </div>
+              <div class="detailrow">  <!--  second detail row showing total journey distance-->
+                  <span class="detaillabel">Distance:</span>
+                  <span class="detailvalue" id="selectdistance">0 km</span>
+              </div>
+              <div class="detailrow"> // third detail row showing total journey time
+                  <span class="detaillabel">Duration:</span>
+                  <span class="detailvalue" id="selectduration">0 min</span>
+              </div>
+          </div>
       </div>
 
       <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>   <!-- js file-->
