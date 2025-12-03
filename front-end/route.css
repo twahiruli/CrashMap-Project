@@ -1,60 +1,60 @@
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0; /* reset default margin and padding */
+    padding: 0; /* reset default margin and padding */
+    box-sizing: border-box; /* use border-box sizing for easier layout */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* set a clean, modern font */
 }
 
-body {
-    display: flex;
-    height: 100vh;
-    background-color: #f5f5f5;
-    overflow: hidden;
+body { /* main container styles */
+    display: flex; /* use flexbox for layout */
+    height: 100vh; /* full viewport height */
+    background-color: #f5f5f5; 
+    overflow: hidden;/* prevent body scrolling */
 }
 
-.sidebar {
+.sidebar { /* styles for the sidebar */
     width: 400px;
     background-color: white;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    box-shadow: 2px 0 10px rgba(10, 9, 9, 0.1);
     display: flex;
     flex-direction: column;
     z-index: 1000;
     overflow-y: auto;
 }
 
-.header {
+.header { /* styles for the header section */
     padding: 20px;
     background-color: #2c3e50;
     color: white;
 }
 
-.header h1 {
+.header h1 { /* header title styles */
     font-size: 24px;
     margin-bottom: 5px;
 }
 
-.header p {
+.header p { /* header subtitle styles */
     font-size: 14px;
     opacity: 0.8;
 }
 
-.route-search {
+.routesearch { /* styles for the route search form */
     padding: 20px;
     border-bottom: 1px solid #eee;
 }
 
-.form-group {
+.formgroup { /* styles for form groups */
     margin-bottom: 15px;
 }
 
-label {
+label { /* styles for form labels */
     display: block;
     margin-bottom: 5px;
     font-weight: 600;
     color: #333;
 }
 
-select {
+select { /* styles for dropdown selects */
     width: 100%;
     padding: 10px;
     border: 1px solid #ddd;
@@ -62,7 +62,7 @@ select {
     font-size: 14px;
 }
 
-button {
+button { /* styles for buttons */
     width: 100%;
     padding: 12px;
     background-color: #3498db;
@@ -74,29 +74,28 @@ button {
     transition: background-color 0.3s;
 }
 
-button:hover {
+button:hover { /* button hover effect */
     background-color: #2980b9;
 }
 
-.routes-container {
+.routesbox { /* styles for the routes list container */
     flex: 1;
     overflow-y: auto;
     padding: 20px;
 }
-
-.routes-header {
+.routesheader {  /* styles for the routes header */
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 15px;
 }
 
-.routes-header h2 {
+.routesheader h2 { /* routes header title styles */
     font-size: 18px;
     color: #333;
 }
 
-.route-count {
+.routecount { /* styles for the route count badge */
     background-color: #3498db;
     color: white;
     padding: 3px 8px;
@@ -104,14 +103,14 @@ button:hover {
     font-size: 12px;
 }
 
-.instructions {
+.instructions { /* styles for instructions text */
     color: #666;
     font-style: italic;
     text-align: center;
     padding: 20px;
 }
 
-.route-card {
+.route-card { /* styles for individual route cards */
     background-color: white;
     border-radius: 8px;
     padding: 15px;
@@ -122,55 +121,55 @@ button:hover {
     border-left: 4px solid #3498db;
 }
 
-.route-card:hover {
+.route-card:hover { /* route card hover effect */
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
 }
 
-.route-card.selected {
+.route-card.selected { /* styles for selected route card */
     border-left-color: #2ecc71;
     background-color: #f8fffa;
 }
 
-.route-card.cheapest {
+.route-card.cheapest { /* styles for cheapest route card */
     border-left-color: #e74c3c;
 }
 
-.route-title {
+.route-title { /* styles for route title */
     font-weight: 600;
     margin-bottom: 8px;
     color: #333;
 }
 
-.route-path {
+.route-path { /* styles for route path text */
     font-size: 14px;
     color: #666;
     margin-bottom: 10px;
 }
 
-.route-details {
+.route-details { /* styles for route details section */
     display: flex;
     justify-content: space-between;
     font-size: 14px;
     color: #777;
 }
 
-.route-detail {
+.route-detail { /* styles for individual route detail */
     display: flex;
     align-items: center;
 }
 
-.map-container {
+.mapbox { /* styles for the map container */
     flex: 1;
     position: relative;
 }
 
-#map {
+#map { /* styles for the map element */
     height: 100%;
     width: 100%;
 }
 
-.map-overlay {
+.mapinfo { /* styles for the map info panel */
     position: absolute;
     top: 20px;
     right: 20px;
@@ -182,43 +181,43 @@ button:hover {
     max-width: 300px;
 }
 
-.map-overlay h3 {
+.mapinfo h3 { /* styles for map info title */
     margin-bottom: 10px;
     color: #333;
 }
 
-.Key {
+.Key { /* styles for the map key/legend */
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.Key-item {
+.keyitem { /* styles for individual key items */
     display: flex;
     align-items: center;
     font-size: 14px;
 }
 
-.Key-color {
+.keycolour { /* styles for key color indicators */
     width: 16px;
     height: 16px;
     border-radius: 50%;
     margin-right: 8px;
 }
 
-.start-color {
+.startcolour { /* styles for start point color */
     background-color: #2ecc71;
 }
 
-.destination-color {
+.destinationcolour { /* styles for destination point color */
     background-color: #e74c3c;
 }
 
-.selected-route-color {
+.selectroutecolour { /* styles for selected route color */
     background-color: #3498db;
 }
 
-.route-details-panel {
+.routedetails { /* styles for the route details panel */
     position: absolute;
     bottom: 20px;
     left: 20px;
@@ -230,34 +229,34 @@ button:hover {
     max-width: 300px;
 }
 
-.route-details-panel h3 {
+.routedetails h3 { /* styles for route details title */
     margin-bottom: 10px;
     color: #333;
 }
 
-.detail-row {
+.detailrow { /* styles for individual detail rows */
     display: flex;
     justify-content: space-between;
     margin-bottom: 5px;
     font-size: 14px;
 }
 
-.detail-label {
+.detaillabel { /* styles for detail labels */
     color: #666;
 }
 
-.detail-value {
+.detailvalue { /* styles for detail values */
     font-weight: 600;
     color: #333;
 }
 
-.loading {
+.loading { /* styles for loading indicator */
     display: none;
     text-align: center;
     padding: 20px;
 }
 
-.spinner {
+.spinner { /* styles for spinner animation */
     border: 4px solid rgba(0, 0, 0, 0.1);
     border-left-color: #3498db;
     border-radius: 50%;
@@ -267,11 +266,11 @@ button:hover {
     margin: 0 auto 10px;
 }
 
-@keyframes spin {
+@keyframes spin { /* spinner keyframes */
     to { transform: rotate(360deg); }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px) { /* responsive styles for smaller screens */
     body {
         flex-direction: column;
     }
@@ -279,7 +278,7 @@ button:hover {
         width: 100%;
         height: 40%;
     }
-    .map-container {
+    .mapbox {
         height: 60%;
     }
 }
