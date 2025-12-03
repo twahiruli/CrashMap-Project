@@ -1,346 +1,249 @@
 // London borough coordinates
 const boroughCoordinates = {
     'southwark': [51.498, -0.098],
-    'westminster': [51.497, -0.137],
+     'westminster': [51.497, -0.137],     // [lat, lng] for each londo borough
     'camden': [51.529, -0.126],
-    'cityoflond': [51.515, -0.092],
+     'cityoflond': [51.515, -0.092],
     'towerhamlets': [51.520, -0.029],
-    'lambeth': [51.495, -0.116],
-    'hackney': [51.545, -0.055],
+     'lambeth': [51.495, -0.116],
+    'hackney': [51.545, -0.055], 
     'islington': [51.536, -0.103]
 };
 
-// Route connections with costs (transport network)
-const transportNetwork = {
-    'southwark': {
-        'cityoflond': { cost: 3, distance: 2, time: 10 },
-        'westminster': { cost: 4, distance: 3, time: 15 },
-        'lambeth': { cost: 2, distance: 1, time: 5 }
-    },
-    'westminster': {
-        'southwark': { cost: 4, distance: 3, time: 15 },
-        'camden': { cost: 5, distance: 5, time: 25 },
-        'cityoflond': { cost: 4, distance: 3, time: 15 },
-        'lambeth': { cost: 3, distance: 2, time: 10 }
-    },
-    'cityoflond': {
-        'southwark': { cost: 3, distance: 2, time: 10 },
-        'westminster': { cost: 4, distance: 3, time: 15 },
-        'camden': { cost: 4, distance: 4, time: 20 },
-        'towerhamlets': { cost: 2, distance: 2, time: 8 },
-        'islington': { cost: 3, distance: 3, time: 12 }
-    },
-    'camden': {
-        'cityoflond': { cost: 4, distance: 4, time: 20 },
-        'westminster': { cost: 5, distance: 5, time: 25 },
-        'islington': { cost: 2, distance: 2, time: 8 },
-        'hackney': { cost: 3, distance: 3, time: 12 }
-    },
-    'towerhamlets': {
-        'cityoflond': { cost: 2, distance: 2, time: 8 },
-        'hackney': { cost: 2, distance: 2, time: 10 }
-    },
-    'lambeth': {
-        'southwark': { cost: 2, distance: 1, time: 5 },
-        'westminster': { cost: 3, distance: 2, time: 10 }
-    },
-    'hackney': {
-        'towerhamlets': { cost: 2, distance: 2, time: 10 },
-        'camden': { cost: 3, distance: 3, time: 12 },
-        'islington': { cost: 2, distance: 2, time: 8 }
-    },
-    'islington': {
-        'cityoflond': { cost: 3, distance: 3, time: 12 },
-        'camden': { cost: 2, distance: 2, time: 8 },
-        'hackney': { cost: 2, distance: 2, time: 8 }
-    }
+// Transport network graph
+const transportNetwork = { // grpha representation of londons transport network
+    'southwark': {'cityoflond': {c:3,d:2,t:10}, 'westminster': {c:4,d:3,t:15}, 'lambeth': {c:2,d:1,t:5}},
+    'westminster': {'southwark': {c:4,d:3,t:15}, 'camden': {c:5,d:5,t:25}, 'cityoflond': {c:4,d:3,t:15}, 'lambeth': {c:3,d:2,t:10}},
+    'cityoflond': {'southwark': {c:3,d:2,t:10}, 'westminster': {c:4,d:3,t:15}, 'camden': {c:4,d:4,t:20}, 'towerhamlets': {c:2,d:2,t:8}, 'islington': {c:3,d:3,t:12}},
+    'camden': {'cityoflond': {c:4,d:4,t:20}, 'westminster': {c:5,d:5,t:25}, 'islington': {c:2,d:2,t:8}, 'hackney': {c:3,d:3,t:12}},
+    'towerhamlets': {'cityoflond': {c:2,d:2,t:8}, 'hackney': {c:2,d:2,t:10}},
+    'lambeth': {'southwark': {c:2,d:1,t:5}, 'westminster': {c:3,d:2,t:10}},
+    'hackney': {'towerhamlets': {c:2,d:2,t:10}, 'camden': {c:3,d:3,t:12}, 'islington': {c:2,d:2,t:8}},
+    'islington': {'cityoflond': {c:3,d:3,t:12}, 'camden': {c:2,d:2,t:8}, 'hackney': {c:2,d:2,t:8}}
 };
+// global variables for managing map state
+let map;  // leaflet map object
+let startMarker; // marker for start point
+let destMarker; // marker for destination point
+let routeLines = []; // array to store drawn route lines
+let routeMarkers = [];// array to store waypoint markers
 
-// Global variables
-let map;
-let startMarker, destinationMarker;
-let routeLines = [];
-let routeMarkers = [];
-
-// Initialize when page loads
-document.addEventListener('DOMContentLoaded', function() {
-    console.log('Crash Map is loading...');
-    initializeMap();
-    setupEventListeners();
+// Initialize
+document.addEventListener('DOMContentLoaded', () => { // runs when html doc has finished loading
+    map = L.map('map').setView([51.505, -0.09], 12); // init leaflet map cantered on london at zoom lv 12
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map); // add openstreetmap title layer (background map)
+    addDefaultMarkers();// add default markers
+    document.getElementById('routesfinder').addEventListener('click', findRoutes); // add click event listner to the find routes button.
 });
 
-// Initialize the map
-function initializeMap() {
-    map = L.map('map').setView([51.505, -0.09], 12);
-    
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-    
-    addDefaultMarkers();
+function addDefaultMarkers() { // add default markers to the map on initial load
+    createMarker('camden', 'start'); // create green marker at camden
+    createMarker('southwark', 'dest');// create red marker at southwark
+    map.fitBounds([boroughCoordinates.camden, boroughCoordinates.southwark], {padding:[50,50]});
+    // adjust map view to show both markers with padding
 }
 
-// Add default markers for Camden to Southwark
-function addDefaultMarkers() {
-    const start = 'camden';
-    const destination = 'southwark';
+function createMarker(borough, type) { // create a marker on the map for a given borough
+    const colors = {start:'#2ecc71', dest:'#e74c3c', waypoint:'#3498db'}; // colour scheme for different marker type
+    const icon = L.divIcon({ // create html icon for the marker
+        html: `<div style="background:${colors[type]};width:${type==='waypoint'?15:20}px;height:${type==='waypoint'?15:20}px;border-radius:50%;border:2px solid white;box-shadow:0 2px 5px rgba(0,0,0,0.3)"></div>`,
+        iconSize: [type==='waypoint'?15:20, type==='waypoint'?15:20], // set icon size
+        iconAnchor: [type==='waypoint'?7.5:10, type==='waypoint'?7.5:10] // set icon anchor point
+    });
     
-    // Start marker (green)
-    startMarker = L.marker(boroughCoordinates[start], {
-        icon: L.divIcon({
-            className: 'start-marker',
-            html: '<div style="background-color: #2ecc71; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-        })
-    }).addTo(map).bindPopup('Start: Camden');
+    const marker = L.marker(boroughCoordinates[borough], {icon}).addTo(map) // create marker at borough coordinates with coustm icon
+        .bindPopup(`${type==='start'?'Start':type==='dest'?'Destination':'Via'}: ${formatName(borough)}`); // add popup with marker info
     
-    // Destination marker (red)
-    destinationMarker = L.marker(boroughCoordinates[destination], {
-        icon: L.divIcon({
-            className: 'destination-marker',
-            html: '<div style="background-color: #e74c3c; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-        })
-    }).addTo(map).bindPopup('Destination: Southwark');
-    
-    map.fitBounds([boroughCoordinates[start], boroughCoordinates[destination]], { padding: [50, 50] });
+        // store start and destination markers in global variables
+    if (type === 'start') startMarker = marker;
+    if (type === 'dest') destMarker = marker;
+    return marker;
 }
 
-// Set up event listeners
-function setupEventListeners() {
-    document.getElementById('routesfinder').addEventListener('click', findCheapestRoutes);
+function findRoutes() { // main function triggered when user press "find routes"
+    const start = document.getElementById('startpoint').value; // get selected start and end destination from dropdown
+    const dest = document.getElementById('destination').value;
+    
+    if (start === dest) return alert('Select different points'); // variable that start and destination are differnt
+    
+    showLoading(true); // show loading indicator
+    clearMap(); // clear any existing routes from map
+    updateMarkers(start, dest); // update start and destination markers on map
+    
+    setTimeout(() => { // simulate loading delay
+        const routes = calculateRoutes(start, dest); // calculate possible routes
+        displayRoutes(routes); // display routes in sidebar
+        showLoading(false); // hide loading indicator
+    }, 500); // 500ms delay to simulate processing time
 }
 
-// Main function to find routes
-function findCheapestRoutes() {
-    const start = document.getElementById('startpoint').value;
-    const destination = document.getElementById('destination').value;
+function updateMarkers(start, dest) { // update start and destination markers on map
+    if (startMarker) map.removeLayer(startMarker);// remove existing markers
+    if (destMarker) map.removeLayer(destMarker); 
+    createMarker(start, 'start');// create new markers
+    createMarker(dest, 'dest');
+    map.fitBounds([boroughCoordinates[start], boroughCoordinates[dest]], {padding:[50,50]}); // adjust map view to show both markers
+}
+
+function calculateRoutes(start, dest) { // main routing function that coordinates different alogrithms
+    const routes = [];
+    const cheapest = dijkstra(start, dest); // find cheapest route using dijkstra's algorithm
     
-    if (start === destination) {
-        alert('Please select different start and destination points.');
+    if (cheapest) { // adds cheapest route with metadata
+        routes.push({...cheapest, isCheapest:true, desc:'Cheapest route'});
+    }
+    
+    // Add alternatives
+    const alts = bfsAlternatives(start, dest, cheapest?.path || [], 5, 4);// find alternative routes using bfs
+    alts.forEach((alt, i) => { // add each alternative route to the results
+        routes.push({...alt, isCheapest:false, desc:`Alternative ${i+1}`});
+    });
+    
+    return routes.sort((a,b) => a.cost - b.cost); // return all routes sorted by cost
+}
+// dijksters algorithm implementation
+function dijkstra(start, dest) {
+    const dist = {}; // min cost to reach each node
+    const prev = {}; // previous node in optimal path
+    const nodes = new Set(Object.keys(boroughCoordinates));// unvisited nodes
+    
+    Object.keys(boroughCoordinates).forEach(b => { dist[b] = Infinity; prev[b] = null; });// initialize and set all distance to infinity and previouse node to null
+    dist[start] = 0; // distance to start node is 0
+    
+    while (nodes.size) { // main loop
+        let curr = null, min = Infinity;// find unvisited node with smallest distance
+        nodes.forEach(n => { if (dist[n] < min) { min = dist[n]; curr = n; } }); // update min distance and current node
+        
+        if (curr === dest || !curr) break; // if we reached the destination or no path exist then stop
+        nodes.delete(curr); // remove current node from unvisted set
+        
+        if (transportNetwork[curr]) { // explore neighbours and check if current node has any connections
+            Object.keys(transportNetwork[curr]).forEach(n => { // for each neighbours of current node
+                const newDist = dist[curr] + transportNetwork[curr][n].c; // calculate new distance = current distance + edge cost
+                if (newDist < dist[n]) { dist[n] = newDist; prev[n] = curr; } // update min distance and previouse node
+            });
+        }
+    }
+    // reconstruct paths
+    const path = [];  // array to store the optimal path
+    for (let curr = dest; curr !== null; curr = prev[curr]) path.unshift(curr); // trace back from destination to start, using prev[] array
+    // add to beginning of array (reverse order) for path.unshift
+    if (path.length < 2) return null;  // if path has less than 2 nodes, no valid routes exist
+    
+    let cost = 0, distance = 0, time = 0; // calculate total cost, distance, and time for the path
+    for (let i = 0; i < path.length - 1; i++) { // sum up metrics for each edge in the path
+        const conn = transportNetwork[path[i]][path[i+1]];
+        cost += conn.c; distance += conn.d; time += conn.t;
+    }
+    
+    return {path, cost, distance, time}; // return complete route info
+}
+
+function bfsAlternatives(start, dest, avoidPath, maxRoutes, maxDepth) { // basic alternative implementation
+    const alts = []; // array:store found alternatives
+    const queue = [{p:[start], c:0, d:0, t:0}]; // bfs queue: each element is a particular path with accumulated metics
+    
+    while (queue.length && alts.length < maxRoutes) { // continue searching while queue has elements we and we havent found enough routes
+        const curr = queue.shift(), last = curr.p[curr.p.length-1]; // get first element from queue and last node is current path
+        
+        if (last === dest && curr.p.length > 1 && !pathsEqual(curr.p, avoidPath)) { // check if we reached destination and if this path is diff path
+            alts.push({path:[...curr.p], ...curr}); // add to alternative
+            continue;
+        }
+        
+        if (curr.p.length >= maxDepth || !transportNetwork[last]) continue; // check: stop if path is too long or last node has no connections
+        
+        Object.keys(transportNetwork[last]).forEach(n => { // explore neighbours of last node
+            if (!curr.p.includes(n)) { // avoid cycles by checking if node is already in current path
+                const conn = transportNetwork[last][n]; //connection details
+                queue.push({ // add new path to queue with updated metrics
+                    p:[...curr.p, n], // extend path
+                    c: curr.c + conn.c, // add cost
+                    d: curr.d + conn.d,// add distance
+                    t: curr.t + conn.t // add time
+                });
+            }
+        });
+    }
+    
+    return alts.sort((a,b) => a.c - b.c); // Return alternative routes sorted by cost
+}
+
+function pathsEqual(p1, p2) { // utility function to check if two paths are equal
+    return p1.length === p2.length && p1.every((v,i) => v === p2[i]); // check length and each element if they matches
+}
+
+function displayRoutes(routes) { // display routes in sidebar
+    const list = document.getElementById('routeslist');
+    list.innerHTML = ''; // clear previous routes
+    document.getElementById('routecount').textContent = routes.length; // update route count display
+    
+    if (!routes.length) { // if no routes found
+        list.innerHTML = '<p class="instructions">No routes found</p>';
         return;
     }
     
-    showLoading(true);
-    clearMapRoutes();
-    updateMarkers(start, destination);
+    routes.forEach((r, i) => { // create a card for each route
+        const card = document.createElement('div');
+        card.className = `route-card ${r.isCheapest?'cheapest':''}`;// add css classes for styling
+      // create card html content
+        card.innerHTML = ` 
+            <div class="route-title">${r.isCheapest?'Cheapest Route':`Option ${i+1}`}</div>
+            <div style="font-size:12px;color:#888;margin-bottom:8px">${r.desc}</div>
+            <div class="route-path">${r.path.map(formatName).join(' → ')}</div>
+            <div class="route-details">
+                <div class="route-detail">${r.time} min</div>
+                <div class="route-detail">${r.distance} km</div>
+                <div class="route-detail">£${r.cost}</div>
+            </div>
+        `;
+        card.addEventListener('click', () => selectRoute(r, i, card)); // add click event to select this route
+        list.appendChild(card); // add card to the routes list
+    });
     
-    setTimeout(() => {
-        const routes = calculateAllRoutes(start, destination);
-        displayRoutes(routes);
-        showLoading(false);
-    }, 800);
+    if (routes[0]) selectRoute(routes[0], 0, list.children[0]);// automatically select the first route
 }
 
-// Show/hide loading
-function showLoading(show) {
+function selectRoute(route, index, card) { // handle route selection
+    document.querySelectorAll('.route-card').forEach(c => c.classList.remove('selected')); // remove 'selected' class from all cards
+    if (card) card.classList.add('selected'); // add 'selected' class to clicked card
+    
+    drawRoute(route.path); // draw the selected route on the map
+    
+    // update detailed route info panel
+    document.getElementById('selectroutename').textContent = 
+        route.isCheapest ? 'Cheapest Route' : `Option ${index+1}`;
+    document.getElementById('selectcost').textContent = `£${route.cost}`;
+    document.getElementById('selectdistance').textContent = `${route.distance} km`;
+    document.getElementById('selectduration').textContent = `${route.time} min`;
+    document.getElementById('routedetails').style.display = 'block'; // show the route details panel
+}
+
+function drawRoute(path) { // draw the selected route on the map
+    clearMap(); // clear any previous routes from the map
+    
+    const latLngs = path.map(b => boroughCoordinates[b]); //convert borough names to coordinates for drawing
+    routeLines.push(L.polyline(latLngs, {color:'#3498db',weight:5,opacity:0.7}).addTo(map)); // draw the route as a blue polyline
+    
+    for (let i = 1; i < path.length - 1; i++) { // add waypoint markers for intermediate boroughs
+        routeMarkers.push(createMarker(path[i], 'waypoint'));
+    }
+    
+    map.fitBounds(L.latLngBounds(latLngs), {padding:[20,20]}); // adjust map view to show the entire route
+}
+
+function clearMap() { // clear all route visualizations from the map
+    routeLines.forEach(l => map.removeLayer(l)); // remove all route lines
+    routeMarkers.forEach(m => map.removeLayer(m)); // remove all waypoint markers
+    routeLines = []; routeMarkers = []; // clear the arrays
+}
+
+function showLoading(show) { // show or hide loading indicator
     document.getElementById('loading').style.display = show ? 'block' : 'none';
 }
 
-// Update markers
-function updateMarkers(start, destination) {
-    if (startMarker) map.removeLayer(startMarker);
-    if (destinationMarker) map.removeLayer(destinationMarker);
-    
-    startMarker = L.marker(boroughCoordinates[start], {
-        icon: L.divIcon({
-            className: 'start-marker',
-            html: '<div style="background-color: #2ecc71; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-        })
-    }).addTo(map).bindPopup('Start: ' + formatBoroughName(start));
-    
-    destinationMarker = L.marker(boroughCoordinates[destination], {
-        icon: L.divIcon({
-            className: 'destination-marker',
-            html: '<div style="background-color: #e74c3c; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-        })
-    }).addTo(map).bindPopup('Destination: ' + formatBoroughName(destination));
-    
-    map.fitBounds([boroughCoordinates[start], boroughCoordinates[destination]], { padding: [50, 50] });
+function formatName(borough) { // formats brorough names for display
+    return borough.split('-') // split by hypens 
+    .map(w => w[0].toUpperCase() + w.slice(1)) // caplitalize first letter of each word
+    .join(' ');// join words with spaces
 }
-
-// Calculate ALL possible routes automatically using BFS/DFS
-function calculateAllRoutes(start, destination) {
-    const routes = [];
-    const maxRoutes = 6; // Maximum number of routes to find
-    const maxStops = 5; // Maximum stops in a route
-    
-    // Find cheapest route using Dijkstra's algorithm
-    const cheapestRoute = findCheapestRoute(start, destination);
-    if (cheapestRoute) {
-        routes.push({
-            ...cheapestRoute,
-            isCheapest: true,
-            description: 'Cheapest route'
-        });
-    }
-    
-    // Find alternative routes (up to maxRoutes-1 alternatives)
-    const alternatives = findAlternativeRoutes(start, destination, cheapestRoute ? cheapestRoute.path : [], maxRoutes - 1, maxStops);
-    
-    // Add alternatives to routes
-    alternatives.forEach((route, index) => {
-        routes.push({
-            ...route,
-            isCheapest: false,
-            description: `Alternative route ${index + 1}`
-        });
-    });
-    
-    // Sort routes by cost (cheapest first)
-    routes.sort((a, b) => a.cost - b.cost);
-    
-    return routes;
-}
-
-// Dijkstra's algorithm to find the cheapest route
-function findCheapestRoute(start, destination) {
-    const distances = {};
-    const previous = {};
-    const nodes = new Set();
-    const visited = new Set();
-    
-    // Initialize distances
-    for (const borough in boroughCoordinates) {
-        distances[borough] = Infinity;
-        previous[borough] = null;
-        nodes.add(borough);
-    }
-    distances[start] = 0;
-    
-    while (nodes.size > 0) {
-        // Find unvisited node with smallest distance
-        let current = null;
-        let smallestDistance = Infinity;
-        
-        for (const node of nodes) {
-            if (distances[node] < smallestDistance) {
-                smallestDistance = distances[node];
-                current = node;
-            }
-        }
-        
-        if (current === destination || current === null) {
-            break;
-        }
-        
-        nodes.delete(current);
-        visited.add(current);
-        
-        // Update distances to neighbors
-        if (transportNetwork[current]) {
-            for (const neighbor in transportNetwork[current]) {
-                if (!visited.has(neighbor)) {
-                    const alt = distances[current] + transportNetwork[current][neighbor].cost;
-                    if (alt < distances[neighbor]) {
-                        distances[neighbor] = alt;
-                        previous[neighbor] = current;
-                    }
-                }
-            }
-        }
-    }
-    
-    // Build the path
-    const path = [];
-    let current = destination;
-    
-    while (current !== null) {
-        path.unshift(current);
-        current = previous[current];
-    }
-    
-    if (path.length < 2) {
-        return null; // No path found
-    }
-    
-    // Calculate total cost, distance, and time
-    let totalCost = 0;
-    let totalDistance = 0;
-    let totalTime = 0;
-    
-    for (let i = 0; i < path.length - 1; i++) {
-        const from = path[i];
-        const to = path[i + 1];
-        if (transportNetwork[from] && transportNetwork[from][to]) {
-            totalCost += transportNetwork[from][to].cost;
-            totalDistance += transportNetwork[from][to].distance;
-            totalTime += transportNetwork[from][to].time;
-        }
-    }
-    
-    return {
-        path: path,
-        cost: totalCost,               
-        distance: totalDistance,
-        time: totalTime
-    };
-}
-
-// Find alternative routes using BFS with limited depth
-function findAlternativeRoutes(start, destination, avoidPath, maxRoutes, maxDepth) {
-    const alternatives = [];
-    const queue = [{ path: [start], cost: 0, distance: 0, time: 0 }];
-    const visited = new Set();
-    
-    visited.add(start);
-    
-    while (queue.length > 0 && alternatives.length < maxRoutes) {
-        const current = queue.shift();
-        const lastNode = current.path[current.path.length - 1];
-        
-        // If we reached destination and it's different from cheapest route
-        if (lastNode === destination && current.path.length > 0) {
-            // Check if this path is different from the one we want to avoid
-            if (!arePathsEqual(current.path, avoidPath)) {
-                alternatives.push({
-                    path: [...current.path],
-                    cost: current.cost,
-                    distance: current.distance,
-                    time: current.time
-                });
-            }
-            continue;
-        }
-        
-        
-        if (current.path.length >= maxDepth) {
-            continue;
-        }
-        
-        
-        if (transportNetwork[lastNode]) {
-            for (const neighbor in transportNetwork[lastNode]) {
-               
-                if (!current.path.includes(neighbor)) {
-                    const newCost = current.cost + transportNetwork[lastNode][neighbor].cost;
-                    const newDistance = current.distance + transportNetwork[lastNode][neighbor].distance;
-                    const newTime = current.time + transportNetwork[lastNode][neighbor].time;
-                    
-                    queue.push({
-                        path: [...current.path, neighbor],
-                        cost: newCost,
-                        distance: newDistance,
-                        time: newTime
-                    });
-                }
-            }
-        }
-    }
-    
-    
-    alternatives.sort((a, b) => a.cost - b.cost);
-    
-    return alternatives.slice(0, maxRoutes);
-}
-
-
-
-
-console.log('Route.js with automatic routing loaded successfully!');
