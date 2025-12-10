@@ -7,7 +7,7 @@ import { CSS } from "@dnd-kit/utilities";
 //London attractions with lattitude and longitude.
 
 const ATTRACTIONS = [
-  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },
+  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },//id: unique key for React and dnd-kit
   { id: "londonEye", name: "London Eye", lat: 51.5033, lng: -0.1195 },
   { id: "buckingham", name: "Buckingham Palace", lat: 51.5014, lng: -0.1419 },
   { id: "britishMuseum", name: "British Museum", lat: 51.5194, lng: -0.127 },
@@ -60,10 +60,10 @@ function distanceKm(a, b) {
 
 function SortableRouteItem({ attraction }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: attraction.id });
+    useSortable({ id: attraction.id }); //from dnd-kit
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    transform: CSS.Transform.toString(transform),//converts Transform object into CSS string
     transition,
     display: "flex",
     justifyContent: "space-between",
@@ -77,7 +77,7 @@ function SortableRouteItem({ attraction }) {
   };
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>
+    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>  
       <span>{attraction.name}</span>
       <span style={{ fontSize: "0.75rem", color: "#888" }}> ⋮⋮⋮</span>
     </li>
@@ -87,15 +87,15 @@ function SortableRouteItem({ attraction }) {
 // Main component 
 
 export default function TouristMap() {
-  const mapRef = useRef(null);
-  const routeLayerRef = useRef(null);
+  const mapRef = useRef(null); //stores Leaflet map instance so it doesn't recreate for every render.
+  const routeLayerRef = useRef(null);//stores current route layer
 
-  const [selectedIds, setSelectedIds] = useState(ATTRACTIONS.map((a) => a.id));
+  const [selectedIds, setSelectedIds] = useState([]);//UI starts with no selected attractions
   const [routeAttractions, setRouteAttractions] = useState([]);
   const [mode, setMode] = useState("walk");
   const [summary, setSummary] = useState({ distanceKm: 0, minutes: 0 });
   const [showAttractions, setShowAttractions] = useState(true);
-
+//dnd-kit sensors.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
@@ -104,6 +104,11 @@ export default function TouristMap() {
   );
 
   //Compute distance + time
+  //if fewer than two attractions, there’s no route: summary is 0.
+  //Loops through the route attractions and adds up distance between consecutive points.
+  //Gets speed for current mode (km/h).
+  //Calculates travel time in hours, converts to minutes, rounds.
+  //Stores rounded distance (one decimal place) and minutes in state.
   const updateSummary = (orderedAttractions, currentMode) => {
     
     if (orderedAttractions.length < 2) {
@@ -125,7 +130,7 @@ export default function TouristMap() {
     });
   };
 
-  // Map setup using OpenStreetMap API courtesy of Taha, ly bro
+  // Map setup using OpenStreetMap API 
   //https://youtu.be/R44aRV7LciE?si=xgWgzZeT6HPfRmNH
   useEffect(() => {
     if (mapRef.current) return;
@@ -138,7 +143,7 @@ export default function TouristMap() {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    ATTRACTIONS.forEach((a) => {
+    ATTRACTIONS.forEach((a) => {  //loops through attractions. creates marker at coordinate
       const marker = L.marker([a.lat, a.lng]).addTo(map);
       marker.bindPopup(`<b>${a.name}</b>`);
     });
@@ -184,7 +189,7 @@ export default function TouristMap() {
         : [...current, id]
     );
   };
-
+//Generate route button
   const handleGenerateRoute = () => {
     const selectedAttractions = ATTRACTIONS.filter((a) =>
       selectedIds.includes(a.id)
@@ -198,14 +203,14 @@ export default function TouristMap() {
     setRouteAttractions(selectedAttractions);
     updateSummary(selectedAttractions, mode);
   };
-
+//Updates mode when user clicks a mode button.
   const handleModeChange = (newMode) => {
     setMode(newMode);
     if (routeAttractions.length > 1) {
       updateSummary(routeAttractions, newMode);
     }
   };
-
+//highlight route on map
   const handleHighlightRoute = () => {
     const map = mapRef.current;
     if (!map || !routeLayerRef.current) return;
@@ -228,7 +233,7 @@ export default function TouristMap() {
 
   const selectedCount = selectedIds.length;
 
-  //Rendering the map
+  //Rendering the UI
 
   return (
     <div style={{ padding: "24px" }}>
@@ -343,7 +348,7 @@ export default function TouristMap() {
                 ))}
               </ul>
             )}
-
+            {/* Generate button for fastest route */}
             <button
               onClick={handleGenerateRoute}
               style={{
