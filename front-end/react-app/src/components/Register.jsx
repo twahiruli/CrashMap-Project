@@ -1,20 +1,18 @@
 import { useState } from "react";
 
-const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;//checks if an email is in a valid format
 
-export default function Register() {
+export default function Register() {//defines component
   const [formData, setFormData] = useState({
     username: "",
     email: "",
     password: "",
     repPassword: "",
-    buyer: false,
-    seller: false,
     tos: false,
   });
   const [message, setMessage] = useState("");
 
-  const handleChange = (e) => {
+  const handleChange = (e) => {//This function gets called whenever any input changes
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -25,7 +23,7 @@ export default function Register() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Validation rules based on RegistrationValidation.js :contentReference[oaicite:2]{index=2}
+    // Validation rules based on RegistrationValidation.js 
     if (
       !formData.username ||
       !formData.email ||
@@ -51,11 +49,6 @@ export default function Register() {
       return;
     }
 
-    if (!formData.buyer && !formData.seller) {
-      alert("Please check at least one checkbox to be a seller or a buyer.");
-      return;
-    }
-
     if (!formData.tos) {
       alert(
         "Please agree to the Terms and Conditions, and Privacy Policy."
@@ -64,17 +57,33 @@ export default function Register() {
     }
 
     const text =
-      `${formData.username} registered as:\n` +
-      (formData.buyer ? "buyer\n" : "") +
-      (formData.seller ? "seller" : "");
+      `${formData.username} registered as:\n` 
 
     console.log(text);
     setMessage(text);
   };
 
   return (
-    <div className="auth-page">
-      <div className="form-card">
+    <div className="auth-page"
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        minHeight: "100vh",
+        background: "#f9fafb",
+        padding: "16px",
+      }}
+    >
+      <div className="form-card"
+        style={{
+          width: "100%",
+          maxWidth: "500px",
+          padding: "32px",
+          borderRadius: "12px",
+          background: "#ffffff",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
+        }}
+      >
         <h2>Create an Account</h2>
 
         <form onSubmit={handleSubmit} noValidate>
@@ -113,44 +122,28 @@ export default function Register() {
             onChange={handleChange}
           />
 
-          <div style={{ marginTop: "10px" }}>
-            <input
-              id="buyer"
-              type="checkbox"
-              name="buyer"
-              checked={formData.buyer}
-              onChange={handleChange}
-            />
-            <label htmlFor="buyer" style={{ marginLeft: "6px" }}>
-              I want to buy from local attractions.
+          <div
+              style={{
+              marginBottom: "20px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center"
+              }}
+            >
+            <label htmlFor="tos" style={{ marginRight: "12px" }}>
+              I agree to the Terms of Use and Privacy Policy.
             </label>
-          </div>
 
-          <div style={{ marginTop: "6px" }}>
-            <input
-              id="seller"
-              type="checkbox"
-              name="seller"
-              checked={formData.seller}
-              onChange={handleChange}
-            />
-            <label htmlFor="seller" style={{ marginLeft: "6px" }}>
-              I want to offer tours / experiences.
-            </label>
-          </div>
-
-          <div style={{ marginTop: "10px" }}>
             <input
               id="tos"
               type="checkbox"
               name="tos"
               checked={formData.tos}
               onChange={handleChange}
+              style={{ width: "18px", height: "18px" }}
             />
-            <label htmlFor="tos" style={{ marginLeft: "6px" }}>
-              I agree to the Terms of Use and Privacy Policy.
-            </label>
           </div>
+
 
           <button type="submit" className="form-button" style={{ marginTop: 16 }}>
             Register

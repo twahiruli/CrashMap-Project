@@ -22,7 +22,6 @@ export default function Login() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Validation rules copied from LoginValidation.js :contentReference[oaicite:1]{index=1}
     if (!formData.email || !formData.password) {
       alert("Please fill in both email and password.");
       return;
@@ -43,8 +42,28 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="form-card">
+    <div
+      className="auth-page"
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        minHeight: "100vh",
+        background: "#f9fafb",
+        padding: "16px",
+      }}
+    >
+      <div
+        className="form-card"
+        style={{
+          width: "100%",
+          maxWidth: "500px",
+          padding: "32px",
+          borderRadius: "12px",
+          background: "#ffffff",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
+        }}
+      >
         <h2>Login</h2>
 
         <form onSubmit={handleSubmit} noValidate>
@@ -54,6 +73,7 @@ export default function Login() {
             name="email"
             value={formData.email}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "12px" }}
           />
 
           <label>Password</label>
@@ -63,22 +83,47 @@ export default function Login() {
             minLength={8}
             value={formData.password}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "20px" }}
           />
 
-          <div style={{ marginTop: "8px" }}>
+          {/* Checkbox moved to the right */}
+          <div
+            style={{
+              marginBottom: "20px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center"
+            }}
+          >
+            <label htmlFor="remember" style={{ marginRight: "12px" }}>
+              Remember me
+            </label>
+
             <input
               id="remember"
               type="checkbox"
               name="remember"
               checked={formData.remember}
               onChange={handleChange}
+              style={{ width: "18px", height: "18px" }}
             />
-            <label htmlFor="remember" style={{ marginLeft: "6px" }}>
-              Remember me
-            </label>
           </div>
 
-          <button type="submit" className="form-button" style={{ marginTop: 16 }}>
+          <button
+            type="submit"
+            className="form-button"
+            style={{
+              width: "100%",
+              padding: "12px",
+              marginTop: "10px",
+              background: "#1d4ed8",
+              color: "white",
+              fontWeight: 600,
+              borderRadius: "8px",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
             Login
           </button>
         </form>
@@ -90,8 +135,8 @@ export default function Login() {
         )}
 
         <p style={{ marginTop: "16px" }}>
-        Don&apos;t have an account?{" "}
-        <Link to="/register">Register here</Link>
+          Don&apos;t have an account?{" "}
+          <Link to="/register">Register here</Link>
         </p>
 
       </div>

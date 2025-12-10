@@ -11,6 +11,11 @@ export default function Home() {
       <div className="nav-left">
       <Link to="/" className="nav-item active">Home</Link>
       <Link to="/map" className="nav-item">Tourist Map</Link>
+      <Link to="/counmap" className="nav-item">Council Map</Link>
+      <Link to="/accmap" className="nav-item">Accessibility Map</Link>
+      <Link to="/stumap" className="nav-item">Student Map</Link>
+      
+
       </div>
 
       <div className="nav-right">
