@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;//checks if an email is in a valid format
+const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
 
-export default function Register() {//defines component
+export default function Register() {
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -10,20 +10,22 @@ export default function Register() {//defines component
     repPassword: "",
     tos: false,
   });
+
   const [message, setMessage] = useState("");
 
-  const handleChange = (e) => {//This function gets called whenever any input changes
+  const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage("");
 
-    // Validation rules based on RegistrationValidation.js 
     if (
       !formData.username ||
       !formData.email ||
@@ -50,21 +52,49 @@ export default function Register() {//defines component
     }
 
     if (!formData.tos) {
-      alert(
-        "Please agree to the Terms and Conditions, and Privacy Policy."
-      );
+      alert("Please agree to the Terms and Conditions, and Privacy Policy.");
       return;
     }
 
-    const text =
-      `${formData.username} registered as:\n` 
+    try {
+      const response = await fetch("http://localhost:8080/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: formData.username,
+          email: formData.email,
+          passwordHash: formData.password,
+          role: "USER",
+        }),
+      });
 
-    console.log(text);
-    setMessage(text);
+      const result = await response.text();
+
+      if (!response.ok) {
+        setMessage(`Error: ${result}`);
+        return;
+      }
+
+      setMessage(result);
+
+      setFormData({
+        username: "",
+        email: "",
+        password: "",
+        repPassword: "",
+        tos: false,
+      });
+    } catch (error) {
+      console.error("Registration error:", error);
+      setMessage("Registration failed. Please make sure the backend is running.");
+    }
   };
 
   return (
-    <div className="auth-page"
+    <div
+      className="auth-page"
       style={{
         display: "flex",
         justifyContent: "center",
@@ -74,14 +104,15 @@ export default function Register() {//defines component
         padding: "16px",
       }}
     >
-      <div className="form-card"
+      <div
+        className="form-card"
         style={{
           width: "100%",
           maxWidth: "500px",
           padding: "32px",
           borderRadius: "12px",
           background: "#ffffff",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
+          boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
         }}
       >
         <h2>Create an Account</h2>
@@ -94,6 +125,7 @@ export default function Register() {//defines component
             maxLength={50}
             value={formData.username}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "12px" }}
           />
 
           <label>Email</label>
@@ -102,6 +134,7 @@ export default function Register() {//defines component
             name="email"
             value={formData.email}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "12px" }}
           />
 
           <label>Password</label>
@@ -111,6 +144,7 @@ export default function Register() {//defines component
             minLength={8}
             value={formData.password}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "12px" }}
           />
 
           <label>Re-type password</label>
@@ -120,16 +154,17 @@ export default function Register() {//defines component
             minLength={8}
             value={formData.repPassword}
             onChange={handleChange}
+            style={{ width: "100%", marginBottom: "20px" }}
           />
 
           <div
-              style={{
+            style={{
               marginBottom: "20px",
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center"
-              }}
-            >
+              alignItems: "center",
+            }}
+          >
             <label htmlFor="tos" style={{ marginRight: "12px" }}>
               I agree to the Terms of Use and Privacy Policy.
             </label>
@@ -144,8 +179,11 @@ export default function Register() {//defines component
             />
           </div>
 
-
-          <button type="submit" className="form-button" style={{ marginTop: 16 }}>
+          <button
+            type="submit"
+            className="form-button"
+            style={{ marginTop: 16 }}
+          >
             Register
           </button>
         </form>

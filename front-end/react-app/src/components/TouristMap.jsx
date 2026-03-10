@@ -1,13 +1,25 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import L from "leaflet";
-import {DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors,} from "@dnd-kit/core";//supports react 19
-import {SortableContext, useSortable, verticalListSortingStrategy, arrayMove,} from "@dnd-kit/sortable";
+import {
+  DndContext,
+  closestCenter,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-//London attractions with lattitude and longitude.
-
+// London attractions with latitude and longitude
 const ATTRACTIONS = [
-  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },//id: unique key for React and dnd-kit
+  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },
   { id: "londonEye", name: "London Eye", lat: 51.5033, lng: -0.1195 },
   { id: "buckingham", name: "Buckingham Palace", lat: 51.5014, lng: -0.1419 },
   { id: "britishMuseum", name: "British Museum", lat: 51.5194, lng: -0.127 },
@@ -17,7 +29,7 @@ const ATTRACTIONS = [
   { id: "camden", name: "Camden Market", lat: 51.541, lng: -0.1467 },
   { id: "trafalgar", name: "Trafalgar Square", lat: 51.5080, lng: -0.1281 },
   { id: "greenwich", name: "Greenwich Park", lat: 51.4769, lng: 0.0005 },
-];//add more soon
+];
 
 const MODE_SPEED_KMH = {
   walk: 4,
@@ -37,8 +49,7 @@ const MODE_COLOR = {
   train: "#16a34a",
 };
 
-// Haversine distance (One Coordinate to another) converted to km
-
+// Haversine distance converted to km
 function distanceKm(a, b) {
   const R = 6371;
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -54,16 +65,12 @@ function distanceKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// A drag and drop sorted list for generated route
-//npm install react-beautiful-dnd : does not support react 19
-//npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/modifiers : supports react 19, no dependency errors.
-
 function SortableRouteItem({ attraction }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: attraction.id }); //from dnd-kit
+    useSortable({ id: attraction.id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),//converts Transform object into CSS string
+    transform: CSS.Transform.toString(transform),
     transition,
     display: "flex",
     justifyContent: "space-between",
@@ -77,25 +84,24 @@ function SortableRouteItem({ attraction }) {
   };
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>  
+    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>
       <span>{attraction.name}</span>
-      <span style={{ fontSize: "0.75rem", color: "#888" }}> ⋮⋮⋮</span>
+      <span style={{ fontSize: "0.75rem", color: "#888" }}>⋮⋮⋮</span>
     </li>
   );
 }
 
-// Main component 
-
 export default function TouristMap() {
-  const mapRef = useRef(null); //stores Leaflet map instance so it doesn't recreate for every render.
-  const routeLayerRef = useRef(null);//stores current route layer
+  const navigate = useNavigate();
+  const mapRef = useRef(null);
+  const routeLayerRef = useRef(null);
 
-  const [selectedIds, setSelectedIds] = useState([]);//UI starts with no selected attractions
+  const [selectedIds, setSelectedIds] = useState([]);
   const [routeAttractions, setRouteAttractions] = useState([]);
   const [mode, setMode] = useState("walk");
   const [summary, setSummary] = useState({ distanceKm: 0, minutes: 0 });
   const [showAttractions, setShowAttractions] = useState(true);
-//dnd-kit sensors.
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
@@ -103,14 +109,7 @@ export default function TouristMap() {
     })
   );
 
-  //Compute distance + time
-  //if fewer than two attractions, there’s no route: summary is 0.
-  //Loops through the route attractions and adds up distance between consecutive points.
-  //Gets speed for current mode (km/h).
-  //Calculates travel time in hours, converts to minutes, rounds.
-  //Stores rounded distance (one decimal place) and minutes in state.
   const updateSummary = (orderedAttractions, currentMode) => {
-    
     if (orderedAttractions.length < 2) {
       setSummary({ distanceKm: 0, minutes: 0 });
       return;
@@ -120,6 +119,7 @@ export default function TouristMap() {
     for (let i = 0; i < orderedAttractions.length - 1; i++) {
       totalKm += distanceKm(orderedAttractions[i], orderedAttractions[i + 1]);
     }
+
     const speed = MODE_SPEED_KMH[currentMode];
     const hours = totalKm / speed;
     const minutes = Math.round(hours * 60);
@@ -130,8 +130,6 @@ export default function TouristMap() {
     });
   };
 
-  // Map setup using OpenStreetMap API 
-  //https://youtu.be/R44aRV7LciE?si=xgWgzZeT6HPfRmNH
   useEffect(() => {
     if (mapRef.current) return;
 
@@ -143,7 +141,7 @@ export default function TouristMap() {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    ATTRACTIONS.forEach((a) => {  //loops through attractions. creates marker at coordinate
+    ATTRACTIONS.forEach((a) => {
       const marker = L.marker([a.lat, a.lng]).addTo(map);
       marker.bindPopup(`<b>${a.name}</b>`);
     });
@@ -156,7 +154,6 @@ export default function TouristMap() {
     };
   }, []);
 
-  // Draw route whenever routeAttractions or mode changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -180,8 +177,6 @@ export default function TouristMap() {
     map.fitBounds(line.getBounds(), { padding: [40, 40] });
   }, [routeAttractions, mode]);
 
-  // Handlers for Attractions
-
   const handleToggleAttraction = (id) => {
     setSelectedIds((current) =>
       current.includes(id)
@@ -189,12 +184,12 @@ export default function TouristMap() {
         : [...current, id]
     );
   };
-//Generate route button
+
   const handleGenerateRoute = () => {
     const selectedAttractions = ATTRACTIONS.filter((a) =>
       selectedIds.includes(a.id)
     );
-    //if user selects only one route before generating fastest route
+
     if (selectedAttractions.length < 2) {
       alert("Select at least two attractions to generate a route.");
       return;
@@ -203,23 +198,22 @@ export default function TouristMap() {
     setRouteAttractions(selectedAttractions);
     updateSummary(selectedAttractions, mode);
   };
-//Updates mode when user clicks a mode button.
+
   const handleModeChange = (newMode) => {
     setMode(newMode);
     if (routeAttractions.length > 1) {
       updateSummary(routeAttractions, newMode);
     }
   };
-//highlight route on map
+
   const handleHighlightRoute = () => {
     const map = mapRef.current;
     if (!map || !routeLayerRef.current) return;
     map.fitBounds(routeLayerRef.current.getBounds(), { padding: [40, 40] });
   };
 
-  // dnd-kit: drag end for generated route list only
   const handleDragEnd = (event) => {
-    const {active,over} = event;
+    const { active, over } = event;
     if (!over || active.id === over.id) return;
 
     setRouteAttractions((current) => {
@@ -233,11 +227,9 @@ export default function TouristMap() {
 
   const selectedCount = selectedIds.length;
 
-  //Rendering the UI
-
   return (
     <div style={{ padding: "24px" }}>
-      {/* Top title bar */}
+      {/* Top bar with back button */}
       <div
         style={{
           marginBottom: "16px",
@@ -246,19 +238,36 @@ export default function TouristMap() {
           alignItems: "center",
         }}
       >
-        <h1 style={{ margin: 0 }}>Tourist Map</h1>
-        <p
+        <button
+          onClick={() => navigate("/")}
           style={{
-            margin: 0,
-            fontSize: "0.9rem",
-            color: "#6b7280",
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #d1d5db",
+            background: "#ffffff",
+            color: "#111827",
+            fontWeight: 600,
+            cursor: "pointer",
           }}
         >
-          Plan your route between London attractions.
-        </p>
+          Back
+        </button>
+
+        <div style={{ textAlign: "right" }}>
+          <h1 style={{ margin: 0 }}>Tourist Map</h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: "0.9rem",
+              color: "#6b7280",
+            }}
+          >
+            Plan your route between London attractions.
+          </p>
+        </div>
       </div>
 
-      {/* Main layout: map + sidebar */}
+      {/* Main layout */}
       <div style={{ display: "flex", gap: "24px" }}>
         {/* Map panel */}
         <div
@@ -273,7 +282,7 @@ export default function TouristMap() {
           <div id="map" style={{ width: "100%", height: "100%" }} />
         </div>
 
-        {/* Right-hand control panel */}
+        {/* Sidebar */}
         <aside
           style={{
             flex: 1,
@@ -282,7 +291,7 @@ export default function TouristMap() {
             gap: "16px",
           }}
         >
-          {/* Attractions (make it hidden or shown to take less space) */}
+          {/* Attractions */}
           <section
             style={{
               padding: "16px",
@@ -348,7 +357,7 @@ export default function TouristMap() {
                 ))}
               </ul>
             )}
-            {/* Generate button for fastest route */}
+
             <button
               onClick={handleGenerateRoute}
               style={{
@@ -363,7 +372,7 @@ export default function TouristMap() {
                 cursor: "pointer",
               }}
             >
-              Generate Fastest Route
+              Generate Route
             </button>
 
             <p
@@ -377,7 +386,7 @@ export default function TouristMap() {
             </p>
           </section>
 
-          {/* Route summary + drag-and-drop list + transport modes */}
+          {/* Route summary */}
           <section
             style={{
               padding: "16px",
@@ -426,7 +435,7 @@ export default function TouristMap() {
               </>
             ) : (
               <p style={{ fontSize: "0.9rem", color: "#666" }}>
-                Generate a route to see distance and time
+                Generate a route to see distance and estimated time
               </p>
             )}
 

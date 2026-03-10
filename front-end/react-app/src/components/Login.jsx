@@ -19,26 +19,38 @@ export default function Login() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.email || !formData.password) {
       alert("Please fill in both email and password.");
       return;
     }
+
     if (!formData.email.match(emailRegex)) {
       alert("Invalid e-mail address. Please enter your e-mail again.");
       return;
     }
 
-    const text =
-      `Login successful for: ${formData.email}\n` +
-      (formData.remember
-        ? "User chose to be remembered."
-        : "User did not choose to be remembered.");
+    try {
+      const response = await fetch("http://localhost:8080/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          passwordHash: formData.password,
+        }),
+      });
 
-    console.log(text);
-    setMessage(text);
+      const result = await response.text();
+      setMessage(result);
+      console.log(result);
+    } catch (error) {
+      console.error(error);
+      setMessage("Login failed.");
+    }
   };
 
   return (
@@ -86,7 +98,6 @@ export default function Login() {
             style={{ width: "100%", marginBottom: "20px" }}
           />
 
-          {/* Checkbox moved to the right */}
           <div
             style={{
               marginBottom: "20px",
@@ -138,7 +149,6 @@ export default function Login() {
           Don&apos;t have an account?{" "}
           <Link to="/register">Register here</Link>
         </p>
-
       </div>
     </div>
   );
