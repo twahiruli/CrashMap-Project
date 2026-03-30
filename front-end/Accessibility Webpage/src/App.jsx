@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./App.css";
 
 export default function App() {
+// Store the current journey choices, fetched route data, and small UI details.
 var state1 = useState("");
 var fromBorough = state1[0];
 var setFromBorough = state1[1];
@@ -42,6 +43,7 @@ var endMarkerRef = useRef(null);
 var routeLineRef = useRef(null);
 
 useEffect(function () {
+// Load the list of available boroughs once so both dropdowns use the same data.
 fetch("http://localhost:5174/api/routes/locations")
 .then(function (response) {
 return response.json();
@@ -55,6 +57,7 @@ console.log(error);
 }, []);
 
 useEffect(function () {
+// Create the Leaflet map a single time after the component first renders.
 if (mapRef.current) {
 return;
 }
@@ -69,6 +72,7 @@ attribution: "&copy; OpenStreetMap contributors"
 }, []);
 
 useEffect(function () {
+// Keep the displayed London time fresh while the page stays open.
 updateTime();
 
 var timer = setInterval(function () {
@@ -83,6 +87,7 @@ clearInterval(timer);
 useEffect(function () {
 var place;
 
+// Whenever the starting borough changes, move the start marker and redraw the line.
 if (!fromBorough || !mapRef.current) {
 return;
 }
@@ -108,6 +113,7 @@ workOutDistance();
 useEffect(function () {
 var place;
 
+// Whenever the destination changes, update the end marker and route summary.
 if (!toBorough || !mapRef.current) {
 return;
 }
@@ -145,6 +151,7 @@ setCurrentTime(text);
 function findLocation(name) {
 var i;
 
+// Match the selected borough name with its latitude and longitude.
 for (i = 0; i < locations.length; i++) {
 if (locations[i].name === name) {
 return locations[i];
@@ -155,6 +162,7 @@ return null;
 }
 
 function drawLine() {
+// Clear the old line first so the map only shows the latest selection.
 if (!mapRef.current) {
 return;
 }
@@ -179,6 +187,7 @@ padding: [30, 30]
 function workOutDistance() {
 var metres;
 
+// Use Leaflet's built-in distance helper to estimate the straight-line distance.
 if (!mapRef.current || !startMarkerRef.current || !endMarkerRef.current) {
 return;
 }
@@ -192,6 +201,7 @@ setDistanceKm((metres / 1000).toFixed(2));
 }
 
 function startRoute() {
+// Guard against incomplete or duplicate selections before calling the API.
 if (!fromBorough || !toBorough) {
 alert("Please choose both boroughs");
 return;
@@ -222,6 +232,7 @@ setBestRoute(null);
 return;
 }
 
+// Sort shortest-first so the first route becomes the recommended option.
 data.sort(function (a, b) {
 return a.estimatedDurationMinutes - b.estimatedDurationMinutes;
 });
@@ -240,6 +251,7 @@ var filteredRoutes = [];
 var currentRoute = bestRoute;
 var i;
 
+// Keep the sidebar focused on either all routes or the user's chosen transport mode.
 if (filterMode === "all") {
 filteredRoutes = routes;
 } else {
