@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+.idea/
+.DS_Store
+
+.vscode/
+*.code-workspace
+
+design/Target/
+back-end/target/
