@@ -17,20 +17,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-// London attractions with latitude and longitude
-const ATTRACTIONS = [
-  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },
-  { id: "londonEye", name: "London Eye", lat: 51.5033, lng: -0.1195 },
-  { id: "buckingham", name: "Buckingham Palace", lat: 51.5014, lng: -0.1419 },
-  { id: "britishMuseum", name: "British Museum", lat: 51.5194, lng: -0.127 },
-  { id: "westminster", name: "Westminster Abbey", lat: 51.4993, lng: -0.1273 },
-  { id: "stPauls", name: "St Paul’s Cathedral", lat: 51.5138, lng: -0.0984 },
-  { id: "hydePark", name: "Hyde Park", lat: 51.5073, lng: -0.1657 },
-  { id: "camden", name: "Camden Market", lat: 51.541, lng: -0.1467 },
-  { id: "trafalgar", name: "Trafalgar Square", lat: 51.5080, lng: -0.1281 },
-  { id: "greenwich", name: "Greenwich Park", lat: 51.4769, lng: 0.0005 },
-];
-
 const MODE_SPEED_KMH = {
   walk: 4,
   bus: 15,
@@ -49,10 +35,10 @@ const MODE_COLOR = {
   train: "#16a34a",
 };
 
-// Haversine distance converted to km
 function distanceKm(a, b) {
   const R = 6371;
   const toRad = (deg) => (deg * Math.PI) / 180;
+
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const lat1 = toRad(a.lat);
@@ -75,7 +61,7 @@ function SortableRouteItem({ attraction }) {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "6px 8px",
+    padding: "8px 10px",
     marginBottom: "6px",
     borderRadius: "8px",
     background: isDragging ? "#e0f2fe" : "#f9fafb",
@@ -93,8 +79,14 @@ function SortableRouteItem({ attraction }) {
 
 export default function TouristMap() {
   const navigate = useNavigate();
+
   const mapRef = useRef(null);
+  const markerLayerRef = useRef(null);
   const routeLayerRef = useRef(null);
+
+  const [attractions, setAttractions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [routeAttractions, setRouteAttractions] = useState([]);
@@ -116,6 +108,7 @@ export default function TouristMap() {
     }
 
     let totalKm = 0;
+
     for (let i = 0; i < orderedAttractions.length - 1; i++) {
       totalKm += distanceKm(orderedAttractions[i], orderedAttractions[i + 1]);
     }
@@ -125,15 +118,50 @@ export default function TouristMap() {
     const minutes = Math.round(hours * 60);
 
     setSummary({
-      distanceKm: totalKm.toFixed(1),
+      distanceKm: Number(totalKm.toFixed(1)),
       minutes,
     });
   };
 
   useEffect(() => {
+    const loadLocations = async () => {
+      try {
+        setLoading(true);
+        setLoadError("");
+
+        const response = await fetch("http://localhost:8080/api/locations");
+
+        if (!response.ok) {
+          throw new Error("Failed to load locations.");
+        }
+
+        const data = await response.json();
+
+        const mappedLocations = data.map((item) => ({
+          id: String(item.locationId),
+          name: item.name,
+          lat: item.latitude,
+          lng: item.longitude,
+          description: item.description || "",
+          category: item.category || "",
+        }));
+
+        setAttractions(mappedLocations);
+      } catch (error) {
+        console.error("Error loading tourist locations:", error);
+        setLoadError("Could not load tourist attractions.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadLocations();
+  }, []);
+
+  useEffect(() => {
     if (mapRef.current) return;
 
-    const map = L.map("map").setView([51.505, -0.09], 12);
+    const map = L.map("map").setView([51.505, -0.09], 11);
     mapRef.current = map;
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -141,10 +169,7 @@ export default function TouristMap() {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    ATTRACTIONS.forEach((a) => {
-      const marker = L.marker([a.lat, a.lng]).addTo(map);
-      marker.bindPopup(`<b>${a.name}</b>`);
-    });
+    markerLayerRef.current = L.layerGroup().addTo(map);
 
     return () => {
       if (mapRef.current) {
@@ -155,6 +180,25 @@ export default function TouristMap() {
   }, []);
 
   useEffect(() => {
+    const markerLayer = markerLayerRef.current;
+    if (!markerLayer) return;
+
+    markerLayer.clearLayers();
+
+    attractions.forEach((a) => {
+      const marker = L.marker([a.lat, a.lng]).addTo(markerLayer);
+
+      marker.bindPopup(`
+        <div>
+          <strong>${a.name}</strong><br/>
+          ${a.category || "Tourist place"}<br/>
+          ${a.description || ""}
+        </div>
+      `);
+    });
+  }, [attractions]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
@@ -163,7 +207,7 @@ export default function TouristMap() {
       routeLayerRef.current = null;
     }
 
-    if (!routeAttractions.length) return;
+    if (routeAttractions.length < 2) return;
 
     const latLngs = routeAttractions.map((a) => [a.lat, a.lng]);
 
@@ -186,7 +230,7 @@ export default function TouristMap() {
   };
 
   const handleGenerateRoute = () => {
-    const selectedAttractions = ATTRACTIONS.filter((a) =>
+    const selectedAttractions = attractions.filter((a) =>
       selectedIds.includes(a.id)
     );
 
@@ -201,6 +245,7 @@ export default function TouristMap() {
 
   const handleModeChange = (newMode) => {
     setMode(newMode);
+
     if (routeAttractions.length > 1) {
       updateSummary(routeAttractions, newMode);
     }
@@ -208,17 +253,21 @@ export default function TouristMap() {
 
   const handleHighlightRoute = () => {
     const map = mapRef.current;
+
     if (!map || !routeLayerRef.current) return;
+
     map.fitBounds(routeLayerRef.current.getBounds(), { padding: [40, 40] });
   };
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
+
     if (!over || active.id === over.id) return;
 
     setRouteAttractions((current) => {
       const oldIndex = current.findIndex((a) => a.id === active.id);
       const newIndex = current.findIndex((a) => a.id === over.id);
+
       const newArr = arrayMove(current, oldIndex, newIndex);
       updateSummary(newArr, mode);
       return newArr;
@@ -229,7 +278,6 @@ export default function TouristMap() {
 
   return (
     <div style={{ padding: "24px" }}>
-      {/* Top bar with back button */}
       <div
         style={{
           marginBottom: "16px",
@@ -267,9 +315,7 @@ export default function TouristMap() {
         </div>
       </div>
 
-      {/* Main layout */}
       <div style={{ display: "flex", gap: "24px" }}>
-        {/* Map panel */}
         <div
           style={{
             flex: 2,
@@ -282,7 +328,6 @@ export default function TouristMap() {
           <div id="map" style={{ width: "100%", height: "100%" }} />
         </div>
 
-        {/* Sidebar */}
         <aside
           style={{
             flex: 1,
@@ -291,7 +336,6 @@ export default function TouristMap() {
             gap: "16px",
           }}
         >
-          {/* Attractions */}
           <section
             style={{
               padding: "16px",
@@ -327,17 +371,23 @@ export default function TouristMap() {
               Please choose stops for this outing
             </p>
 
-            {showAttractions && (
+            {loading ? (
+              <p style={{ fontSize: "0.9rem", color: "#666" }}>
+                Loading attractions...
+              </p>
+            ) : loadError ? (
+              <p style={{ fontSize: "0.9rem", color: "red" }}>{loadError}</p>
+            ) : showAttractions ? (
               <ul
                 style={{
                   listStyle: "none",
                   padding: 0,
                   margin: "8px 0 0 0",
-                  maxHeight: "200px",
+                  maxHeight: "220px",
                   overflowY: "auto",
                 }}
               >
-                {ATTRACTIONS.map((a) => (
+                {attractions.map((a) => (
                   <li
                     key={a.id}
                     style={{
@@ -356,7 +406,7 @@ export default function TouristMap() {
                   </li>
                 ))}
               </ul>
-            )}
+            ) : null}
 
             <button
               onClick={handleGenerateRoute}
@@ -375,6 +425,39 @@ export default function TouristMap() {
               Generate Route
             </button>
 
+            <button
+              onClick={() => navigate("/suggest-location")}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "999px",
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#111827",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Suggest New Place
+            </button>
+            <button
+              onClick={() => navigate("/admin")}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "999px",
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#111827",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Admin Approval Page
+            </button>
+
             <p
               style={{
                 marginTop: "8px",
@@ -386,7 +469,6 @@ export default function TouristMap() {
             </p>
           </section>
 
-          {/* Route summary */}
           <section
             style={{
               padding: "16px",
@@ -419,12 +501,7 @@ export default function TouristMap() {
                       items={routeAttractions.map((a) => a.id)}
                       strategy={verticalListSortingStrategy}
                     >
-                      <ol
-                        style={{
-                          paddingLeft: "20px",
-                          marginTop: "6px",
-                        }}
-                      >
+                      <ol style={{ paddingLeft: "20px", marginTop: "6px" }}>
                         {routeAttractions.map((a) => (
                           <SortableRouteItem key={a.id} attraction={a} />
                         ))}
@@ -449,6 +526,7 @@ export default function TouristMap() {
               >
                 Modes of Transport
               </p>
+
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 {["walk", "bus", "train"].map((m) => (
                   <button
@@ -473,7 +551,6 @@ export default function TouristMap() {
             </div>
           </section>
 
-          {/* Highlight route */}
           <section
             style={{
               padding: "12px 16px",
