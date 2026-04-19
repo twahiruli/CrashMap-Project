@@ -2,6 +2,8 @@ package com.crashmap.back_end.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,8 +35,9 @@ public class TouristLocation {
     @Column(nullable = false)
     private String sourceType; // ADMIN_SEEDED or USER_SUBMITTED
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status; // APPROVED, PENDING, REJECTED
+    private LocationStatus status; // APPROVED, PENDING, REJECTED
 
     @ManyToOne
     @JoinColumn(name = "submitted_by_user_id")
@@ -53,7 +56,7 @@ public class TouristLocation {
     public Double getLatitude() { return latitude; }
     public Double getLongitude() { return longitude; }
     public String getSourceType() { return sourceType; }
-    public String getStatus() { return status; }
+    public LocationStatus getStatus() { return status; }
     public UserAccount getSubmittedBy() { return submittedBy; }
     public UserAccount getApprovedBy() { return approvedBy; }
 
@@ -63,7 +66,7 @@ public class TouristLocation {
     public void setLatitude(Double latitude) { this.latitude = latitude; }
     public void setLongitude(Double longitude) { this.longitude = longitude; }
     public void setSourceType(String sourceType) { this.sourceType = sourceType; }
-    public void setStatus(String status) { this.status = status; }
+    public void setStatus(LocationStatus status) { this.status = status; }
     public void setSubmittedBy(UserAccount submittedBy) { this.submittedBy = submittedBy; }
     public void setApprovedBy(UserAccount approvedBy) { this.approvedBy = approvedBy; }
 }

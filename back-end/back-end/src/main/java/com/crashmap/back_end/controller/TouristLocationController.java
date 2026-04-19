@@ -1,8 +1,11 @@
 package com.crashmap.back_end.controller;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.crashmap.back_end.model.LocationStatus;
 import com.crashmap.back_end.model.TouristLocation;
 import com.crashmap.back_end.repo.TouristLocationRepository;
 
@@ -24,62 +28,68 @@ public class TouristLocationController {
     @Autowired
     private TouristLocationRepository locationRepo;
 
-    // Get all approved locations to show on map
     @GetMapping("/locations")
-    public List<TouristLocation> getApprovedLocations() {
-        return locationRepo.findByStatus("APPROVED");
+    public ResponseEntity<List<TouristLocation>> getApprovedLocations() {
+        List<TouristLocation> locations = locationRepo.findByStatus(LocationStatus.APPROVED);
+        return ResponseEntity.ok(locations);
     }
 
-    // User suggests a new tourist location
     @PostMapping("/locations/suggest")
-    public Object suggestLocation(@RequestBody TouristLocation location) {
+    public ResponseEntity<?> suggestLocation(@RequestBody TouristLocation location) {
 
-    boolean exists = locationRepo.existsByNameAndLatitudeAndLongitude(
-        location.getName(),
-        location.getLatitude(),
-        location.getLongitude()
-    );
+        if (location.getName() == null || location.getName().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body("Location name is required.");
+        }
 
-    if (exists) {
-        return "Location already exists.";
+        if (location.getLatitude() == null || location.getLongitude() == null) {
+            return ResponseEntity.badRequest().body("Latitude and longitude are required.");
+        }
+
+        boolean exists = locationRepo.existsByNameAndLatitudeAndLongitude(
+                location.getName(),
+                location.getLatitude(),
+                location.getLongitude()
+        );
+
+        if (exists) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Location already exists.");
+        }
+
+        location.setStatus(LocationStatus.PENDING);
+        location.setSourceType("USER_SUBMITTED");
+
+        TouristLocation savedLocation = locationRepo.save(location);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedLocation);
     }
 
-    location.setStatus("PENDING");
-    location.setSourceType("USER_SUBMITTED");
-
-    return locationRepo.save(location);
-}
-
-    // Admin view pending submissions
     @GetMapping("/locations/pending")
-    public List<TouristLocation> getPendingLocations() {
-        return locationRepo.findByStatus("PENDING");
+    public ResponseEntity<List<TouristLocation>> getPendingLocations() {
+        List<TouristLocation> pendingLocations = locationRepo.findByStatus(LocationStatus.PENDING);
+        return ResponseEntity.ok(pendingLocations);
     }
 
-    // Admin approves a location
     @PutMapping("/locations/approve/{id}")
-    public TouristLocation approveLocation(@PathVariable Long id) {
+    public ResponseEntity<?> approveLocation(@PathVariable Long id) {
+        Optional<TouristLocation> optionalLocation = locationRepo.findById(id);
 
-        TouristLocation location = locationRepo.findById(id).orElseThrow();
+        if (optionalLocation.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Location not found.");
+        }
 
-        location.setStatus("APPROVED");
+        TouristLocation location = optionalLocation.get();
+        location.setStatus(LocationStatus.APPROVED);
 
-        return locationRepo.save(location);
+        TouristLocation updatedLocation = locationRepo.save(location);
+        return ResponseEntity.ok(updatedLocation);
     }
 
-    // Admin deletes a location
     @DeleteMapping("/locations/{id}")
-    public void deleteLocation(@PathVariable Long id) {
+    public ResponseEntity<String> deleteLocation(@PathVariable Long id) {
+        if (!locationRepo.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Location not found.");
+        }
+
         locationRepo.deleteById(id);
+        return ResponseEntity.ok("Location deleted successfully.");
     }
 }
-//GET http://localhost:8080/api/locations
-//POST http://localhost:8080/api/locations/suggest
-//GET http://localhost:8080/api/locations/pending
-/*{
-  "name": "Demo Location",
-  "description": "Test submission for backend demo",
-  "category": "Landmark",
-  "latitude": 51.5101,
-  "longitude": -0.1300
-}*/
