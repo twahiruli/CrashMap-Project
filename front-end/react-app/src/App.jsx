@@ -6,6 +6,8 @@ import Register from "./components/Register.jsx";
 import SuggestLocation from "./components/SuggestLocation.jsx";
 import AdminApproval from "./components/AdminApproval.jsx";
 
+import CouncilMap from "./components/CouncilMap.jsx";
+
 function App() {
   return (
     <Routes>
@@ -15,6 +17,8 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/suggest-location" element={<SuggestLocation />} />
       <Route path="/admin" element={<AdminApproval />} />
+
+      <Route path="/council-map" element={<CouncilMap />} />
     </Routes>
   );
 }
