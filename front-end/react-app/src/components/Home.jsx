@@ -1,91 +1,160 @@
+import { useNavigate } from "react-router-dom";
 import "./Home.css";
-import { Link } from "react-router-dom";
-
 
 export default function Home() {
+  const navigate = useNavigate();
+
+  const handlePlaceholder = (mapName) => {
+    alert(`${mapName} is coming soon.`);
+  };
+
   return (
     <div className="home-container">
 
-      {/* Navbar */}
+      {/* NAVBAR */}
       <nav className="navbar">
-      <div className="nav-left">
-      <Link to="/" className="nav-item active">Home</Link>
-      <Link to="/map" className="nav-item">Tourist Map</Link>
-      <Link to="/counmap" className="nav-item">Council Map</Link>
-      <Link to="/accmap" className="nav-item">Accessibility Map</Link>
-      <Link to="/stumap" className="nav-item">Student Map</Link>
-      
+        <div>
+          <span className="nav-item active">Home</span>
+          <span className="nav-item" onClick={() => navigate("/map")}>Tourist Map</span>
+          <span className="nav-item" onClick={() => handlePlaceholder("Accessibility Map")}>
+            Accessibility Map
+          </span>
+          <span className="nav-item" onClick={() => handlePlaceholder("Council Map")}>
+            Council Map
+          </span>
+          <span className="nav-item" onClick={() => handlePlaceholder("Student Map")}>
+            Student Map
+          </span>
+        </div>
 
-      </div>
-
-      <div className="nav-right">
-      <Link to="/login" className="nav-item">Log In</Link>
-      <Link to="/register" className="nav-item">Register</Link>
-      <Link to="/about" className="nav-item">About</Link>
-      </div>
+        <div>
+          <span className="nav-item" onClick={() => navigate("/login")}>Login</span>
+          <span className="nav-item" onClick={() => navigate("/register")}>Register</span>
+        </div>
       </nav>
 
-      {/* HERO SECTION */}
+      {/* HERO */}
       <section className="hero">
         <img
-          src="Hero.JPG"
-          alt="City skyline"
+          src="https://images.unsplash.com/photo-1505761671935-60b3a7427bad"
+          alt="city"
           className="hero-image"
         />
 
         <div className="hero-content">
-          <h1>Explore Your<br />City Smarter</h1>
-          <p>Map your route. Discover more.<br />Travel efficiently.</p>
+          <h1>Explore Smarter. Navigate Better.</h1>
+          <p>
+            Access multiple city-focused maps to explore locations, improve accessibility,
+            and support smarter urban navigation.
+          </p>
 
-         <Link to="/map" className="hero-button">Get Started</Link>
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              className="hero-button"
+              onClick={() => navigate("/map")}
+            >
+              Open Tourist Map
+            </button>
+          </div>
 
+          <p style={{ marginTop: "10px", fontSize: "0.8rem" }}>
+            Powered by real-time backend data and map-based systems
+          </p>
         </div>
       </section>
 
-      {/* FEATURES */}
+      {/* MAP MODULES */}
       <section className="features">
+
         <div className="feature-card">
-          <span className="feature-icon">📍</span>
-          <h3>Smarter Routes</h3>
-          <p>Shows fastest route<br />between attractions.</p>
+          <div className="feature-icon">📍</div>
+          <h3>Tourist Map</h3>
+          <p>
+            Explore tourist locations and plan routes using backend-driven data.
+          </p>
+          <button
+            className="form-button"
+            onClick={() => navigate("/map")}
+            style={{ marginTop: "12px" }}
+          >
+            Open
+          </button>
         </div>
 
         <div className="feature-card">
-          <span className="feature-icon">🗺️</span>
-          <h3>Interactive Map</h3>
-          <p>Pan, zoom, highlight<br />points of interest.</p>
+          <div className="feature-icon">♿</div>
+          <h3>Accessibility Map</h3>
+          <p>
+            Discover accessible routes and inclusive navigation features.
+          </p>
+          <button
+            className="form-button"
+            onClick={() => handlePlaceholder("Accessibility Map")}
+            style={{ marginTop: "12px", background: "#6b7280" }}
+          >
+            Coming Soon
+          </button>
         </div>
 
         <div className="feature-card">
-          <span className="feature-icon">🚌</span>
-          <h3>Transport Modes</h3>
-          <p>Walking, bus, or train<br />options.</p>
+          <div className="feature-icon">🏛️</div>
+          <h3>Council Map</h3>
+          <p>
+            View council-related services and community infrastructure.
+          </p>
+          <button
+            className="form-button"
+            onClick={() => handlePlaceholder("Council Map")}
+            style={{ marginTop: "12px", background: "#6b7280" }}
+          >
+            Coming Soon
+          </button>
         </div>
+
       </section>
 
-      {/* LOGIN + REGISTER */}
+      <section className="features">
+
+        <div className="feature-card">
+          <div className="feature-icon">🎓</div>
+          <h3>Student Map</h3>
+          <p>
+            Explore student-focused locations and services within the city.
+          </p>
+          <button
+            className="form-button"
+            onClick={() => handlePlaceholder("Student Map")}
+            style={{ marginTop: "12px", background: "#6b7280" }}
+          >
+            Coming Soon
+          </button>
+        </div>
+
+      </section>
+
+      {/* AUTH SECTION */}
       <section className="forms-section">
 
         <div className="form-card">
           <h3>Login</h3>
-          <label>Email</label>
-          <input type="email" placeholder="Enter email" />
-
-          <label>Password</label>
-          <input type="password" placeholder="Enter password" />
-
-          <button className="form-button">Login</button>
+          <p>Access your account to use the platform.</p>
+          <button
+            className="form-button"
+            onClick={() => navigate("/login")}
+          >
+            Go to Login
+          </button>
         </div>
 
         <div className="form-card">
-          <h3>Create an Account</h3>
-          <label>Full Name</label>
-          <input type="text" placeholder="Your name" />
-
-          <label>Email</label>
-          <input type="email" placeholder="Enter email" />
-
-          <button className="form-button">Sign Up</button>
+          <h3>Register</h3>
+          <p>Create an account to get started.</p>
+          <button
+            className="form-button"
+            onClick={() => navigate("/register")}
+          >
+            Create Account
+          </button>
         </div>
 
       </section>

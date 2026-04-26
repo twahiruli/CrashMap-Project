@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
 
 export default function Login() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     remember: false,
   });
+
   const [message, setMessage] = useState("");
 
   const handleChange = (e) => {
@@ -46,7 +49,12 @@ export default function Login() {
 
       const result = await response.text();
       setMessage(result);
-      console.log(result);
+
+      // ✅ Auto redirect on success
+      if (result.toLowerCase().includes("successful")) {
+        navigate("/map");
+      }
+
     } catch (error) {
       console.error(error);
       setMessage("Login failed.");
@@ -73,10 +81,34 @@ export default function Login() {
           padding: "32px",
           borderRadius: "12px",
           background: "#ffffff",
-          boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
+          boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
         }}
       >
-        <h2>Login</h2>
+        {/* 🔙 Back + Title */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            marginBottom: "10px",
+          }}
+        >
+          <button
+            onClick={() => navigate("/")}
+            style={{
+              padding: "6px 10px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: "#ffffff",
+              cursor: "pointer",
+              fontWeight: 500,
+            }}
+          >
+            ←
+          </button>
+
+          <h2 style={{ margin: 0 }}>Login</h2>
+        </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <label>Email</label>
@@ -103,12 +135,10 @@ export default function Login() {
               marginBottom: "20px",
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center"
+              alignItems: "center",
             }}
           >
-            <label htmlFor="remember" style={{ marginRight: "12px" }}>
-              Remember me
-            </label>
+            <label htmlFor="remember">Remember me</label>
 
             <input
               id="remember"
@@ -126,7 +156,6 @@ export default function Login() {
             style={{
               width: "100%",
               padding: "12px",
-              marginTop: "10px",
               background: "#1d4ed8",
               color: "white",
               fontWeight: 600,
@@ -140,7 +169,7 @@ export default function Login() {
         </form>
 
         {message && (
-          <div style={{ whiteSpace: "pre-wrap", marginTop: "12px" }}>
+          <div style={{ marginTop: "12px", color: "#374151" }}>
             {message}
           </div>
         )}

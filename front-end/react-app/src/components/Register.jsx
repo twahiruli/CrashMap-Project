@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 
 const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
 
 export default function Register() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -32,27 +35,27 @@ export default function Register() {
       !formData.password ||
       !formData.repPassword
     ) {
-      alert("Please fill in all text fields.");
+      alert("Please fill in all fields.");
       return;
     }
 
     if (!formData.email.match(emailRegex)) {
-      alert("Invalid e-mail address. Please enter your e-mail again.");
+      alert("Invalid email address.");
       return;
     }
 
     if (formData.password.length < 8) {
-      alert("Password is too short. Please select another password.");
+      alert("Password must be at least 8 characters.");
       return;
     }
 
     if (formData.password !== formData.repPassword) {
-      alert("Passwords do not match. Please retry.");
+      alert("Passwords do not match.");
       return;
     }
 
     if (!formData.tos) {
-      alert("Please agree to the Terms and Conditions, and Privacy Policy.");
+      alert("Please accept the Terms and Conditions.");
       return;
     }
 
@@ -79,6 +82,13 @@ export default function Register() {
 
       setMessage(result);
 
+      // ✅ Redirect after success
+      if (result.toLowerCase().includes("success")) {
+        setTimeout(() => {
+          navigate("/login");
+        }, 1000);
+      }
+
       setFormData({
         username: "",
         email: "",
@@ -86,9 +96,10 @@ export default function Register() {
         repPassword: "",
         tos: false,
       });
+
     } catch (error) {
       console.error("Registration error:", error);
-      setMessage("Registration failed. Please make sure the backend is running.");
+      setMessage("Registration failed. Make sure backend is running.");
     }
   };
 
@@ -115,14 +126,29 @@ export default function Register() {
           boxShadow: "0 2px 10px rgba(0,0,0,0.1)",
         }}
       >
-        <h2>Create an Account</h2>
+        {/* 🔙 Back + Title */}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+          <button
+            onClick={() => navigate("/")}
+            style={{
+              padding: "6px 10px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: "#ffffff",
+              cursor: "pointer",
+            }}
+          >
+            ←
+          </button>
+
+          <h2 style={{ margin: 0 }}>Create an Account</h2>
+        </div>
 
         <form onSubmit={handleSubmit} noValidate>
           <label>Full Name</label>
           <input
             type="text"
             name="username"
-            maxLength={50}
             value={formData.username}
             onChange={handleChange}
             style={{ width: "100%", marginBottom: "12px" }}
@@ -141,7 +167,6 @@ export default function Register() {
           <input
             type="password"
             name="password"
-            minLength={8}
             value={formData.password}
             onChange={handleChange}
             style={{ width: "100%", marginBottom: "12px" }}
@@ -151,7 +176,6 @@ export default function Register() {
           <input
             type="password"
             name="repPassword"
-            minLength={8}
             value={formData.repPassword}
             onChange={handleChange}
             style={{ width: "100%", marginBottom: "20px" }}
@@ -165,8 +189,8 @@ export default function Register() {
               alignItems: "center",
             }}
           >
-            <label htmlFor="tos" style={{ marginRight: "12px" }}>
-              I agree to the Terms of Use and Privacy Policy.
+            <label htmlFor="tos">
+              I agree to the Terms of Use and Privacy Policy
             </label>
 
             <input
@@ -175,7 +199,6 @@ export default function Register() {
               name="tos"
               checked={formData.tos}
               onChange={handleChange}
-              style={{ width: "18px", height: "18px" }}
             />
           </div>
 
@@ -189,10 +212,15 @@ export default function Register() {
         </form>
 
         {message && (
-          <div style={{ whiteSpace: "pre-wrap", marginTop: "12px" }}>
+          <div style={{ marginTop: "12px" }}>
             {message}
           </div>
         )}
+
+        <p style={{ marginTop: "16px" }}>
+          Already have an account?{" "}
+          <Link to="/login">Login here</Link>
+        </p>
       </div>
     </div>
   );
