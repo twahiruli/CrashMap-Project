@@ -44,7 +44,7 @@ var routeLineRef = useRef(null);
 
 useEffect(function () {
 // Load the list of available boroughs once so both dropdowns use the same data.
-fetch("http://localhost:5174/api/routes/locations")
+fetch("/api/routes/locations")
 .then(function (response) {
 return response.json();
 })
@@ -213,7 +213,7 @@ return;
 }
 
 fetch(
-"http://localhost:5174/api/routes?from=" +
+"/api/routes?from=" +
 encodeURIComponent(fromBorough) +
 "&to=" +
 encodeURIComponent(toBorough)
