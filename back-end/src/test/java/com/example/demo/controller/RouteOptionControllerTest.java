@@ -12,7 +12,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,6 +50,7 @@ class RouteOptionControllerTest {
         route.setRouteSummary("bus + walking");
         route.setEstimatedDurationMinutes(25);
         route.setFootTrafficLevel("Medium");
+        when(routeService.locationsExist("Camden", "Westminster")).thenReturn(true);
         when(routeService.getRoutes("Camden", "Westminster", "bus")).thenReturn(List.of(route));
 
         mockMvc.perform(get("/api/routes")
@@ -66,6 +69,28 @@ class RouteOptionControllerTest {
     void routesNeedsToParam() throws Exception {
         mockMvc.perform(get("/api/routes")
                         .param("from", "Camden")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void routesRejectsBlankParameters() throws Exception {
+        mockMvc.perform(get("/api/routes")
+                        .param("from", "")
+                        .param("to", "")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(routeService);
+    }
+
+    @Test
+    void routesRejectsUnknownLocations() throws Exception {
+        when(routeService.locationsExist("InvalidPlace", "InvalidPlace")).thenReturn(false);
+
+        mockMvc.perform(get("/api/routes")
+                        .param("from", "InvalidPlace")
+                        .param("to", "InvalidPlace")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }

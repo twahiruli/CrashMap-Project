@@ -7,6 +7,7 @@ import com.example.demo.model.RouteOption;
 import com.example.demo.repository.LocationRepository;
 import com.example.demo.repository.RouteOptionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalTime;
@@ -39,6 +40,12 @@ public class RouteService {
         return locationRepository.findAll();
     }
 
+    public boolean locationsExist(String from, String to) {
+        return locationRepository.findByNameIgnoreCase(from).isPresent()
+                && locationRepository.findByNameIgnoreCase(to).isPresent();
+    }
+
+    @Transactional
     public List<RouteOption> getRoutes(String from, String to, String mode) {
         List<RouteOption> routeList = new ArrayList<>();
         Optional<Location> fromLocation = locationRepository.findByNameIgnoreCase(from);
@@ -90,19 +97,23 @@ public class RouteService {
         routeOptionRepository.saveAll(routeList);
 
         if (mode != null && !mode.isEmpty()) {
-            List<RouteOption> filteredRoutes = new ArrayList<>();
-
-            // Lets the frontend show only one transport type when a mode filter is selected.
-            for (RouteOption route : routeList) {
-                if (route.getMode() != null && route.getMode().equalsIgnoreCase(mode)) {
-                    filteredRoutes.add(route);
-                }
-            }
-
-            return filteredRoutes;
+            return filterRoutesByMode(routeList, mode);
         }
 
         return routeList;
+    }
+
+    private List<RouteOption> filterRoutesByMode(List<RouteOption> routeList, String mode) {
+        List<RouteOption> filteredRoutes = new ArrayList<>();
+
+        // Lets the frontend show only one transport type when a mode filter is selected.
+        for (RouteOption route : routeList) {
+            if (route.getMode() != null && route.getMode().equalsIgnoreCase(mode)) {
+                filteredRoutes.add(route);
+            }
+        }
+
+        return filteredRoutes;
     }
 
     private RouteOption createRouteFromJourney(JsonNode journey, Location startLocation, Location endLocation) {

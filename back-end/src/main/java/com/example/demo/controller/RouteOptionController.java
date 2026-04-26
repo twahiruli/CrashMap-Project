@@ -3,11 +3,15 @@ package com.example.demo.controller;
 import com.example.demo.model.Location;
 import com.example.demo.model.RouteOption;
 import com.example.demo.service.RouteService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -31,12 +35,29 @@ public class RouteOptionController {
 
     // Returns route options between two selected places, with an optional mode filter.
     @GetMapping
-    public List<RouteOption> getRoutes(
+    public ResponseEntity<List<RouteOption>> getRoutes(
             @RequestParam String from,
             @RequestParam String to,
             // Mode is optional so the frontend can either show all routes or just one type.
             @RequestParam(required = false) String mode
     ) {
-        return routeService.getRoutes(from, to, mode);
+        validateRouteRequest(from, to);
+        return ResponseEntity.ok(routeService.getRoutes(from.trim(), to.trim(), mode));
+    }
+
+    private void validateRouteRequest(String from, String to) {
+        if (!StringUtils.hasText(from) || !StringUtils.hasText(to)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "from and to parameters are required"
+            );
+        }
+
+        if (!routeService.locationsExist(from.trim(), to.trim())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid start or destination location"
+            );
+        }
     }
 }
