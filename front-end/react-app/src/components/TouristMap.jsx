@@ -1,23 +1,21 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import L from "leaflet";
-import {DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors,} from "@dnd-kit/core";//supports react 19
-import {SortableContext, useSortable, verticalListSortingStrategy, arrayMove,} from "@dnd-kit/sortable";
+import {
+  DndContext,
+  closestCenter,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-
-//London attractions with lattitude and longitude.
-
-const ATTRACTIONS = [
-  { id: "tower", name: "Tower of London", lat: 51.5081, lng: -0.0759 },//id: unique key for React and dnd-kit
-  { id: "londonEye", name: "London Eye", lat: 51.5033, lng: -0.1195 },
-  { id: "buckingham", name: "Buckingham Palace", lat: 51.5014, lng: -0.1419 },
-  { id: "britishMuseum", name: "British Museum", lat: 51.5194, lng: -0.127 },
-  { id: "westminster", name: "Westminster Abbey", lat: 51.4993, lng: -0.1273 },
-  { id: "stPauls", name: "St Paul’s Cathedral", lat: 51.5138, lng: -0.0984 },
-  { id: "hydePark", name: "Hyde Park", lat: 51.5073, lng: -0.1657 },
-  { id: "camden", name: "Camden Market", lat: 51.541, lng: -0.1467 },
-  { id: "trafalgar", name: "Trafalgar Square", lat: 51.5080, lng: -0.1281 },
-  { id: "greenwich", name: "Greenwich Park", lat: 51.4769, lng: 0.0005 },
-];//add more soon
 
 const MODE_SPEED_KMH = {
   walk: 4,
@@ -37,11 +35,10 @@ const MODE_COLOR = {
   train: "#16a34a",
 };
 
-// Haversine distance (One Coordinate to another) converted to km
-
 function distanceKm(a, b) {
   const R = 6371;
   const toRad = (deg) => (deg * Math.PI) / 180;
+
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
   const lat1 = toRad(a.lat);
@@ -54,21 +51,17 @@ function distanceKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// A drag and drop sorted list for generated route
-//npm install react-beautiful-dnd : does not support react 19
-//npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/modifiers : supports react 19, no dependency errors.
-
 function SortableRouteItem({ attraction }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: attraction.id }); //from dnd-kit
+    useSortable({ id: attraction.id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),//converts Transform object into CSS string
+    transform: CSS.Transform.toString(transform),
     transition,
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "6px 8px",
+    padding: "8px 10px",
     marginBottom: "6px",
     borderRadius: "8px",
     background: isDragging ? "#e0f2fe" : "#f9fafb",
@@ -77,25 +70,42 @@ function SortableRouteItem({ attraction }) {
   };
 
   return (
-    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>  
+    <li ref={setNodeRef} style={style} {...attributes} {...listeners}>
       <span>{attraction.name}</span>
-      <span style={{ fontSize: "0.75rem", color: "#888" }}> ⋮⋮⋮</span>
+      <span style={{ fontSize: "0.75rem", color: "#888" }}>⋮⋮⋮</span>
     </li>
   );
 }
 
-// Main component 
-
 export default function TouristMap() {
-  const mapRef = useRef(null); //stores Leaflet map instance so it doesn't recreate for every render.
-  const routeLayerRef = useRef(null);//stores current route layer
+  const navigate = useNavigate();
 
-  const [selectedIds, setSelectedIds] = useState([]);//UI starts with no selected attractions
+  const mapRef = useRef(null);
+  const markerLayerRef = useRef(null);
+  const routeLayerRef = useRef(null);
+
+  const [attractions, setAttractions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const [selectedIds, setSelectedIds] = useState([]);
   const [routeAttractions, setRouteAttractions] = useState([]);
   const [mode, setMode] = useState("walk");
   const [summary, setSummary] = useState({ distanceKm: 0, minutes: 0 });
   const [showAttractions, setShowAttractions] = useState(true);
-//dnd-kit sensors.
+
+  const [activeLocation, setActiveLocation] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewError, setReviewError] = useState("");
+
+  const [reviewForm, setReviewForm] = useState({
+    reviewerName: "",
+    comment: "",
+    rating: 5,
+  });
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, {
@@ -103,39 +113,67 @@ export default function TouristMap() {
     })
   );
 
-  //Compute distance + time
-  //if fewer than two attractions, there’s no route: summary is 0.
-  //Loops through the route attractions and adds up distance between consecutive points.
-  //Gets speed for current mode (km/h).
-  //Calculates travel time in hours, converts to minutes, rounds.
-  //Stores rounded distance (one decimal place) and minutes in state.
   const updateSummary = (orderedAttractions, currentMode) => {
-    
     if (orderedAttractions.length < 2) {
       setSummary({ distanceKm: 0, minutes: 0 });
       return;
     }
 
     let totalKm = 0;
+
     for (let i = 0; i < orderedAttractions.length - 1; i++) {
       totalKm += distanceKm(orderedAttractions[i], orderedAttractions[i + 1]);
     }
+
     const speed = MODE_SPEED_KMH[currentMode];
     const hours = totalKm / speed;
     const minutes = Math.round(hours * 60);
 
     setSummary({
-      distanceKm: totalKm.toFixed(1),
+      distanceKm: Number(totalKm.toFixed(1)),
       minutes,
     });
   };
 
-  // Map setup using OpenStreetMap API 
-  //https://youtu.be/R44aRV7LciE?si=xgWgzZeT6HPfRmNH
+  useEffect(() => {
+    const loadLocations = async () => {
+      try {
+        setLoading(true);
+        setLoadError("");
+
+        const response = await fetch("http://localhost:8080/api/locations");
+
+        if (!response.ok) {
+          throw new Error("Failed to load locations.");
+        }
+
+        const data = await response.json();
+
+        const mappedLocations = data.map((item) => ({
+          id: String(item.locationId),
+          name: item.name,
+          lat: item.latitude,
+          lng: item.longitude,
+          description: item.description || "",
+          category: item.category || "",
+        }));
+
+        setAttractions(mappedLocations);
+      } catch (error) {
+        console.error("Error loading tourist locations:", error);
+        setLoadError("Could not load tourist attractions.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadLocations();
+  }, []);
+
   useEffect(() => {
     if (mapRef.current) return;
 
-    const map = L.map("map").setView([51.505, -0.09], 12);
+    const map = L.map("map").setView([51.505, -0.09], 11);
     mapRef.current = map;
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -143,10 +181,7 @@ export default function TouristMap() {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    ATTRACTIONS.forEach((a) => {  //loops through attractions. creates marker at coordinate
-      const marker = L.marker([a.lat, a.lng]).addTo(map);
-      marker.bindPopup(`<b>${a.name}</b>`);
-    });
+    markerLayerRef.current = L.layerGroup().addTo(map);
 
     return () => {
       if (mapRef.current) {
@@ -156,7 +191,25 @@ export default function TouristMap() {
     };
   }, []);
 
-  // Draw route whenever routeAttractions or mode changes
+  useEffect(() => {
+    const markerLayer = markerLayerRef.current;
+    if (!markerLayer) return;
+
+    markerLayer.clearLayers();
+
+    attractions.forEach((a) => {
+      const marker = L.marker([a.lat, a.lng]).addTo(markerLayer);
+
+      marker.bindPopup(`
+        <div>
+          <strong>${a.name}</strong><br/>
+          ${a.category || "Tourist place"}<br/>
+          ${a.description || ""}
+        </div>
+      `);
+    });
+  }, [attractions]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -166,7 +219,7 @@ export default function TouristMap() {
       routeLayerRef.current = null;
     }
 
-    if (!routeAttractions.length) return;
+    if (routeAttractions.length < 2) return;
 
     const latLngs = routeAttractions.map((a) => [a.lat, a.lng]);
 
@@ -180,7 +233,125 @@ export default function TouristMap() {
     map.fitBounds(line.getBounds(), { padding: [40, 40] });
   }, [routeAttractions, mode]);
 
-  // Handlers for Attractions
+  const loadReviews = async (locationId) => {
+    try {
+      setReviewLoading(true);
+      setReviewError("");
+      setReviewMessage("");
+
+      const response = await fetch(
+        `http://localhost:8080/api/locations/${locationId}/reviews`
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to load reviews.");
+      }
+
+      const data = await response.json();
+      setReviews(data);
+    } catch (error) {
+      console.error(error);
+      setReviewError("Could not load reviews.");
+      setReviews([]);
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  const handleSelectLocation = (location) => {
+    setActiveLocation(location);
+    loadReviews(location.id);
+  };
+
+  const handleReviewChange = (e) => {
+    const { name, value } = e.target;
+
+    setReviewForm((prev) => ({
+      ...prev,
+      [name]: name === "rating" ? Number(value) : value,
+    }));
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+
+    if (!activeLocation) {
+      setReviewError("Please select a location first.");
+      return;
+    }
+
+    if (!reviewForm.reviewerName.trim() || !reviewForm.comment.trim()) {
+      setReviewError("Reviewer name and comment are required.");
+      return;
+    }
+
+    try {
+      setReviewError("");
+      setReviewMessage("");
+
+      const response = await fetch(
+        `http://localhost:8080/api/locations/${activeLocation.id}/reviews`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            reviewerName: reviewForm.reviewerName,
+            comment: reviewForm.comment,
+            rating: reviewForm.rating,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to submit review.");
+      }
+
+      setReviewMessage("Review submitted successfully.");
+
+      setReviewForm({
+        reviewerName: "",
+        comment: "",
+        rating: 5,
+      });
+
+      loadReviews(activeLocation.id);
+    } catch (error) {
+      console.error(error);
+      setReviewError(error.message || "Could not submit review.");
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    try {
+      setReviewError("");
+      setReviewMessage("");
+
+      const response = await fetch(
+        `http://localhost:8080/api/reviews/${reviewId}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to delete review.");
+      }
+
+      setReviewMessage("Review deleted successfully.");
+
+      if (activeLocation) {
+        loadReviews(activeLocation.id);
+      }
+    } catch (error) {
+      console.error(error);
+      setReviewError(error.message || "Could not delete review.");
+    }
+  };
 
   const handleToggleAttraction = (id) => {
     setSelectedIds((current) =>
@@ -189,12 +360,12 @@ export default function TouristMap() {
         : [...current, id]
     );
   };
-//Generate route button
+
   const handleGenerateRoute = () => {
-    const selectedAttractions = ATTRACTIONS.filter((a) =>
+    const selectedAttractions = attractions.filter((a) =>
       selectedIds.includes(a.id)
     );
-    //if user selects only one route before generating fastest route
+
     if (selectedAttractions.length < 2) {
       alert("Select at least two attractions to generate a route.");
       return;
@@ -203,28 +374,32 @@ export default function TouristMap() {
     setRouteAttractions(selectedAttractions);
     updateSummary(selectedAttractions, mode);
   };
-//Updates mode when user clicks a mode button.
+
   const handleModeChange = (newMode) => {
     setMode(newMode);
+
     if (routeAttractions.length > 1) {
       updateSummary(routeAttractions, newMode);
     }
   };
-//highlight route on map
+
   const handleHighlightRoute = () => {
     const map = mapRef.current;
+
     if (!map || !routeLayerRef.current) return;
+
     map.fitBounds(routeLayerRef.current.getBounds(), { padding: [40, 40] });
   };
 
-  // dnd-kit: drag end for generated route list only
   const handleDragEnd = (event) => {
-    const {active,over} = event;
+    const { active, over } = event;
+
     if (!over || active.id === over.id) return;
 
     setRouteAttractions((current) => {
       const oldIndex = current.findIndex((a) => a.id === active.id);
       const newIndex = current.findIndex((a) => a.id === over.id);
+
       const newArr = arrayMove(current, oldIndex, newIndex);
       updateSummary(newArr, mode);
       return newArr;
@@ -233,11 +408,8 @@ export default function TouristMap() {
 
   const selectedCount = selectedIds.length;
 
-  //Rendering the UI
-
   return (
     <div style={{ padding: "24px" }}>
-      {/* Top title bar */}
       <div
         style={{
           marginBottom: "16px",
@@ -246,21 +418,36 @@ export default function TouristMap() {
           alignItems: "center",
         }}
       >
-        <h1 style={{ margin: 0 }}>Tourist Map</h1>
-        <p
+        <button
+          onClick={() => navigate("/")}
           style={{
-            margin: 0,
-            fontSize: "0.9rem",
-            color: "#6b7280",
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #d1d5db",
+            background: "#ffffff",
+            color: "#111827",
+            fontWeight: 600,
+            cursor: "pointer",
           }}
         >
-          Plan your route between London attractions.
-        </p>
+          Back
+        </button>
+
+        <div style={{ textAlign: "right" }}>
+          <h1 style={{ margin: 0 }}>Tourist Map</h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: "0.9rem",
+              color: "#6b7280",
+            }}
+          >
+            Plan your route between London attractions.
+          </p>
+        </div>
       </div>
 
-      {/* Main layout: map + sidebar */}
       <div style={{ display: "flex", gap: "24px" }}>
-        {/* Map panel */}
         <div
           style={{
             flex: 2,
@@ -273,7 +460,6 @@ export default function TouristMap() {
           <div id="map" style={{ width: "100%", height: "100%" }} />
         </div>
 
-        {/* Right-hand control panel */}
         <aside
           style={{
             flex: 1,
@@ -282,7 +468,6 @@ export default function TouristMap() {
             gap: "16px",
           }}
         >
-          {/* Attractions (make it hidden or shown to take less space) */}
           <section
             style={{
               padding: "16px",
@@ -318,37 +503,59 @@ export default function TouristMap() {
               Please choose stops for this outing
             </p>
 
-            {showAttractions && (
+            {loading ? (
+              <p style={{ fontSize: "0.9rem", color: "#666" }}>
+                Loading attractions...
+              </p>
+            ) : loadError ? (
+              <p style={{ fontSize: "0.9rem", color: "red" }}>{loadError}</p>
+            ) : showAttractions ? (
               <ul
                 style={{
                   listStyle: "none",
                   padding: 0,
                   margin: "8px 0 0 0",
-                  maxHeight: "200px",
+                  maxHeight: "220px",
                   overflowY: "auto",
                 }}
               >
-                {ATTRACTIONS.map((a) => (
+                {attractions.map((a) => (
                   <li
                     key={a.id}
                     style={{
                       display: "flex",
                       alignItems: "center",
                       marginBottom: "6px",
+                      gap: "8px",
                     }}
                   >
                     <input
                       type="checkbox"
                       checked={selectedIds.includes(a.id)}
                       onChange={() => handleToggleAttraction(a.id)}
-                      style={{ marginRight: "8px" }}
                     />
-                    <span>{a.name}</span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectLocation(a)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        padding: 0,
+                        margin: 0,
+                        cursor: "pointer",
+                        color: activeLocation?.id === a.id ? "#1d4ed8" : "#111827",
+                        fontWeight: activeLocation?.id === a.id ? 700 : 400,
+                        textAlign: "left",
+                      }}
+                    >
+                      {a.name}
+                    </button>
                   </li>
                 ))}
               </ul>
-            )}
-            {/* Generate button for fastest route */}
+            ) : null}
+
             <button
               onClick={handleGenerateRoute}
               style={{
@@ -363,7 +570,41 @@ export default function TouristMap() {
                 cursor: "pointer",
               }}
             >
-              Generate Fastest Route
+              Generate Route
+            </button>
+
+            <button
+              onClick={() => navigate("/suggest-location")}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "999px",
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#111827",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Suggest New Place
+            </button>
+
+            <button
+              onClick={() => navigate("/admin")}
+              style={{
+                marginTop: "10px",
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: "999px",
+                border: "1px solid #d1d5db",
+                background: "#ffffff",
+                color: "#111827",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Admin Approval Page
             </button>
 
             <p
@@ -377,7 +618,6 @@ export default function TouristMap() {
             </p>
           </section>
 
-          {/* Route summary + drag-and-drop list + transport modes */}
           <section
             style={{
               padding: "16px",
@@ -410,12 +650,7 @@ export default function TouristMap() {
                       items={routeAttractions.map((a) => a.id)}
                       strategy={verticalListSortingStrategy}
                     >
-                      <ol
-                        style={{
-                          paddingLeft: "20px",
-                          marginTop: "6px",
-                        }}
-                      >
+                      <ol style={{ paddingLeft: "20px", marginTop: "6px" }}>
                         {routeAttractions.map((a) => (
                           <SortableRouteItem key={a.id} attraction={a} />
                         ))}
@@ -426,7 +661,7 @@ export default function TouristMap() {
               </>
             ) : (
               <p style={{ fontSize: "0.9rem", color: "#666" }}>
-                Generate a route to see distance and time
+                Generate a route to see distance and estimated time
               </p>
             )}
 
@@ -440,6 +675,7 @@ export default function TouristMap() {
               >
                 Modes of Transport
               </p>
+
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 {["walk", "bus", "train"].map((m) => (
                   <button
@@ -464,7 +700,157 @@ export default function TouristMap() {
             </div>
           </section>
 
-          {/* Highlight route */}
+          <section
+            style={{
+              padding: "16px",
+              borderRadius: "12px",
+              background: "#ffffff",
+              boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
+            }}
+          >
+            <h3 style={{ marginTop: 0, marginBottom: "8px" }}>Location Reviews</h3>
+
+            {activeLocation ? (
+              <>
+                <p style={{ margin: "0 0 12px 0", color: "#374151" }}>
+                  Viewing reviews for <strong>{activeLocation.name}</strong>
+                </p>
+
+                {reviewMessage && (
+                  <p style={{ color: "green", marginBottom: "10px" }}>
+                    {reviewMessage}
+                  </p>
+                )}
+
+                {reviewError && (
+                  <p style={{ color: "red", marginBottom: "10px" }}>
+                    {reviewError}
+                  </p>
+                )}
+
+                <form onSubmit={handleSubmitReview} style={{ marginBottom: "16px" }}>
+                  <input
+                    type="text"
+                    name="reviewerName"
+                    placeholder="Your name"
+                    value={reviewForm.reviewerName}
+                    onChange={handleReviewChange}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      marginBottom: "8px",
+                      borderRadius: "8px",
+                      border: "1px solid #d1d5db",
+                    }}
+                  />
+
+                  <textarea
+                    name="comment"
+                    placeholder="Write your review"
+                    value={reviewForm.comment}
+                    onChange={handleReviewChange}
+                    rows="3"
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      marginBottom: "8px",
+                      borderRadius: "8px",
+                      border: "1px solid #d1d5db",
+                      resize: "vertical",
+                    }}
+                  />
+
+                  <select
+                    name="rating"
+                    value={reviewForm.rating}
+                    onChange={handleReviewChange}
+                    style={{
+                      width: "100%",
+                      padding: "8px",
+                      marginBottom: "10px",
+                      borderRadius: "8px",
+                      border: "1px solid #d1d5db",
+                    }}
+                  >
+                    <option value={1}>1 Star</option>
+                    <option value={2}>2 Stars</option>
+                    <option value={3}>3 Stars</option>
+                    <option value={4}>4 Stars</option>
+                    <option value={5}>5 Stars</option>
+                  </select>
+
+                  <button
+                    type="submit"
+                    style={{
+                      width: "100%",
+                      padding: "10px 12px",
+                      borderRadius: "999px",
+                      border: "none",
+                      background: "#1d4ed8",
+                      color: "white",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Submit Review
+                  </button>
+                </form>
+
+                <div>
+                  <h4 style={{ margin: "0 0 8px 0" }}>Existing Reviews</h4>
+
+                  {reviewLoading ? (
+                    <p style={{ color: "#666" }}>Loading reviews...</p>
+                  ) : reviews.length === 0 ? (
+                    <p style={{ color: "#666" }}>No reviews yet.</p>
+                  ) : (
+                    <div style={{ display: "grid", gap: "10px" }}>
+                      {reviews.map((review) => (
+                        <div
+                          key={review.reviewId}
+                          style={{
+                            border: "1px solid #e5e7eb",
+                            borderRadius: "10px",
+                            padding: "10px",
+                            background: "#f9fafb",
+                          }}
+                        >
+                          <p style={{ margin: "0 0 4px 0", fontWeight: 600 }}>
+                            {review.reviewerName} — {review.rating}/5
+                          </p>
+
+                          <p style={{ margin: "0 0 8px 0", color: "#374151" }}>
+                            {review.comment}
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReview(review.reviewId)}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: "8px",
+                              border: "none",
+                              background: "#dc2626",
+                              color: "white",
+                              cursor: "pointer",
+                              fontSize: "0.85rem",
+                            }}
+                          >
+                            Delete Review
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p style={{ color: "#666" }}>
+                Select a location from the attractions list to view and submit reviews.
+              </p>
+            )}
+          </section>
+
           <section
             style={{
               padding: "12px 16px",
