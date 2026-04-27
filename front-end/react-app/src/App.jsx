@@ -7,6 +7,8 @@ import SuggestLocation from "./components/SuggestLocation.jsx";
 import AdminApproval from "./components/AdminApproval.jsx";
 
 import CouncilMap from "./components/CouncilMap.jsx";
+import AccessibilityMap from "./components/AccessibilityMap";
+import StudentMap from "./components/StudentMap";
 
 function App() {
   return (
@@ -19,6 +21,8 @@ function App() {
       <Route path="/admin" element={<AdminApproval />} />
 
       <Route path="/council-map" element={<CouncilMap />} />
+      <Route path="/accessibility-map" element={<AccessibilityMap />} />
+      <Route path="/student-map" element={<StudentMap />} />
     </Routes>
   );
 }

@@ -17,13 +17,13 @@ export default function Home() {
         <div>
           <span className="nav-item active">Home</span>
           <span className="nav-item" onClick={() => navigate("/map")}>Tourist Map</span>
-          <span className="nav-item" onClick={() => handlePlaceholder("Accessibility Map")}>
+          <span className="nav-item" onClick={() => navigate("/accessibility-map")}>
             Accessibility Map
           </span>
-          <span className="nav-item" onClick={() => handlePlaceholder("Council Map")}>
+          <span className="nav-item" onClick={() => navigate("/council-map")}>
             Council Map
           </span>
-          <span className="nav-item" onClick={() => handlePlaceholder("Student Map")}>
+          <span className="nav-item" onClick={() => navigate("/student-map")}>
             Student Map
           </span>
         </div>
@@ -53,7 +53,7 @@ export default function Home() {
             Access multiple city-focused maps to explore locations, improve accessibility,
             and support smarter urban navigation.
           </p>
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <div style={{display: "flex", gap: "10px", flexWrap: "wrap", maxWidth: "300px" }}>
             <button
               className="hero-button"
               onClick={() => navigate("/map")}
@@ -88,10 +88,10 @@ export default function Home() {
           <p>Discover accessible routes and inclusive navigation features.</p>
           <button
             className="form-button"
-            onClick={() => handlePlaceholder("Accessibility Map")}
-            style={{ marginTop: "12px", background: "#6b7280" }}
+            onClick={() => navigate("/accessibility-map")}
+            style={{ marginTop: "12px" }}
           >
-            Coming Soon
+            Open
           </button>
         </div>
 
@@ -116,10 +116,10 @@ export default function Home() {
           <p>Explore student-focused locations and services within the city.</p>
           <button
             className="form-button"
-            onClick={() => handlePlaceholder("Student Map")}
-            style={{ marginTop: "12px", background: "#6b7280" }}
+            onClick={() => navigate("/student-map")}
+            style={{ marginTop: "12px" }}
           >
-            Coming Soon
+            Open
           </button>
         </div>
       </section>
